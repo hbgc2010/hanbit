@@ -121,7 +121,7 @@
     '💝': 'hearthand', '🏢': 'building', '🎄': 'tree', '🕯': 'candle', '🎉': 'party', '⛺': 'tent', '📅': 'calendar', '🎵': 'music',
     '✝': 'cross', '📢': 'megaphone', '🍚': 'bowl', '📸': 'camera', '📷': 'camera', '🎓': 'grad', '❤': 'heart', '🌱': 'sprout',
     '🔗': 'link', '🔒': 'lock', '📌': 'pin', '📲': 'install', '🖼': 'image', '📄': 'file', '📎': 'clip', '✏': 'pencil', '⚙': 'gear',
-    '👥': 'users', '🧩': 'layout', '🔧': 'wrench', '👤': 'user', '📞': 'phone', '💬': 'chat', '✅': 'check', '☀': 'sun', '🌙': 'moon', '🌗': 'auto'
+    '👥': 'users', '🧩': 'layout', '🔧': 'wrench', '👤': 'user', '📞': 'phone', '💬': 'chat', '✅': 'check', '🔤': 'pencil', '☀': 'sun', '🌙': 'moon', '🌗': 'auto'
   };
   var ICON_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort(function (a, b) { return b.length - a.length; })
     .map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')\\uFE0F?', 'g');
@@ -365,6 +365,7 @@
   function render() {
     var s = S();
     applyFx(FXPREVIEW ? Object.assign({}, s, FXPREVIEW) : s);
+    applyTexts(s);
     renderHeader(s);
     renderBanners(DATA.banners || [], s);
     renderDday(DATA.dday || [], s);
@@ -515,7 +516,7 @@
     var cnt = el('strong', 'dd-count', ddLabel(it.diff));
     if (it.diff > 0) cnt.setAttribute('data-n', it.diff);
     box.appendChild(cnt);
-    if (href) box.appendChild(el('span', 'dd-more', '게시판 보기 ›'));
+    if (href) box.appendChild(el('span', 'dd-more', txt('ddMore')));
     li.appendChild(box);
     reveal(li, 'dd:' + it.d['이름'] + it.d['날짜'], idx);
     if (ADMIN) {
@@ -655,7 +656,7 @@
     APPS.forEach(function (a) { if (CATS.indexOf(a._cat) < 0) CATS.push(a._cat); });
     var chips = $('chips'); chips.textContent = '';
     ['전체'].concat(CATS).forEach(function (c, ci) {
-      var b = el('button', 'chip', c); b.type = 'button'; b.setAttribute('role', 'tab');
+      var b = el('button', 'chip', c === '전체' ? txt('chips') : c); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('data-cat', c);
       b.addEventListener('click', function () { cat = c; renderApps(); swap(); });
       reveal(b, 'chip:' + c, ci);
       chips.appendChild(b);
@@ -666,7 +667,7 @@
   function renderApps() {
     var q = $('search').value.trim().toLowerCase();
     document.querySelectorAll('.chip').forEach(function (b) {
-      var on = b.textContent === cat; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
+      var on = b.getAttribute('data-cat') === cat; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
     });
     var box = $('apps'); box.textContent = ''; box.classList.remove('skel-grid');
     var groups = {}, order = [];
@@ -677,7 +678,7 @@
       groups[a._cat].push(a);
     });
     $('appsEmpty').hidden = order.length > 0;
-    $('appsEmpty').textContent = ADMIN ? '아직 앱이 없습니다. 위의 [앱 추가]를 눌러 보세요.' : '표시할 앱이 없습니다.';
+    $('appsEmpty').textContent = ADMIN ? '아직 앱이 없습니다. 위의 [앱 추가]를 눌러 보세요.' : txt('appsEmpty');
     var canMove = ADMIN && !q;
     order.forEach(function (c) {
       var sec2 = el('section', 'group');
@@ -849,6 +850,7 @@
     in2.appendChild(el('span', 'adminbar-t', '🔧 관리자 모드 — ✏️ 를 눌러 수정하고, ▲▼ 로 순서를 바꾸세요'));
     var r = el('span', 'adminbar-r');
     r.appendChild(btn('👥 교인 관리' + (PENDING ? ' (' + PENDING + ')' : ''), 'btn sm light', openMemberManager));
+    r.appendChild(btn('✏️ 글자 설정', 'btn sm light', function () { openTextForm(); }));
     r.appendChild(btn('⚙️ 화면 설정', 'btn sm light', openSettingsForm));
     r.appendChild(btn('로그아웃', 'btn sm ghost-w', function () { logout(); }));
     in2.appendChild(r); bar.appendChild(in2);
@@ -857,7 +859,9 @@
     $('bannerTools').appendChild(btn('🖼 배너 관리', 'btn sm', openBannerManager));
     $('ddayTools').appendChild(btn('＋ 일정 추가', 'btn sm light', function () { openDdayForm(null); }));
     $('ddayTools').appendChild(btn('🧩 보기 방식', 'btn sm light', openDdayViewForm));
+    $('appsTools').appendChild(btn('✏️ 제목 수정', 'btn sm ghost', function () { openTextForm('appsTitle'); }));
     $('appsTools').appendChild(btn('＋ 앱 추가', 'btn sm', function () { openAppForm(null); }));
+    $('ddayTools').insertBefore(btn('✏️ 제목 수정', 'btn sm ghost-w', function () { openTextForm('ddTitle'); }), $('ddayTools').firstChild);
     layoutVars();
   }
   // 머리글(+관리자 띠) 높이를 CSS가 알 수 있게 알려줍니다 (고정 메뉴가 서로 겹치지 않게)
@@ -1388,7 +1392,7 @@
       { k: '배너전환초', f: fText('배너가 넘어가는 시간(초)', s['배너전환초'] || '5', { type: 'number' }) },
       { k: '지난일정표시', f: fCheck('지난 일정도 화면에 보이기 (D+3 처럼)', (s['지난일정표시'] || '').trim() !== '' && show(s['지난일정표시'])) },
       { k: '__fx', f: fFx() },
-      { k: '__logo', f: { node: el('p', 'mf-note', '로고 이미지는 왼쪽 위의 [🖼 로고] 버튼에서 바꿉니다.'), get: function () { return ''; } } }
+      { k: '__logo', f: { node: el('p', 'mf-note', '로고는 위쪽의 [🖼 로고] 버튼, 제목 문구와 글꼴은 [✏️ 글자 설정]에서 바꿉니다.'), get: function () { return ''; } } }
     ], {
       onSave: function (v) {
         delete v.__logo;
@@ -1399,6 +1403,239 @@
     });
     modalClose = function () { FXPREVIEW = null; if (DATA) { SEEN = {}; render(); } };   // 저장하지 않고 닫으면 미리보기를 원래대로
   }
+  /* ================= 글자 설정: 문구 · 글꼴 · 크기 · 굵기 · 색 ================= */
+  // 글꼴은 컴퓨터/스마트폰에 들어 있는 기본 글꼴만 씁니다. (기기에 없는 글꼴은 비슷한 모양으로 보입니다)
+  var FONT_LIST = [
+    ['gothic', '맑은 고딕 / 애플 고딕', '"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif'],
+    ['dotum', '돋움', 'Dotum,"돋움","Apple SD Gothic Neo",sans-serif'],
+    ['gulim', '굴림', 'Gulim,"굴림","Apple SD Gothic Neo",sans-serif'],
+    ['batang', '바탕 (명조)', 'Batang,"바탕",AppleMyungjo,"Noto Serif KR","Noto Serif CJK KR",serif'],
+    ['gungsuh', '궁서 (붓글씨)', 'Gungsuh,"궁서",GungSeo,Batang,serif'],
+    ['device', '기기 기본 글꼴', 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif']
+  ];
+  function fontCss(key) { for (var i = 0; i < FONT_LIST.length; i++) if (FONT_LIST[i][0] === key) return FONT_LIST[i][2]; return ''; }
+
+  // k: 저장 이름, g: 묶음, n: 관리자에게 보이는 이름, sel: 적용할 화면 요소, pc/mo: 원래 글자 크기(컴퓨터/스마트폰)
+  // def: 문구를 바꿀 수 있는 항목의 기본 문구, el: 문구를 넣을 요소, hide: 숨기기 가능, note: 안내
+  var TEXT_ITEMS = [
+    { k: 'appsTitle', g: '교회 앱', n: '앱 모음 큰 제목', def: '교회 앱 모아보기', el: '#appsSec .sec-title', sel: '#appsSec .sec-title', pc: 'clamp(25px,2.5vw,32px)', mo: '25px' },
+    { k: 'appsEyebrow', g: '교회 앱', n: '앱 모음 작은 영문 라벨', def: 'CHURCH APPS', el: '#appsSec .eyebrow', sel: '#appsSec .eyebrow', pc: '12px', mo: '12px', hide: true },
+    { k: 'chips', g: '교회 앱', n: '카테고리 선택 버튼', def: '전체', defLabel: "'전체' 버튼의 문구", sel: '.chips .chip', pc: '15px', mo: '15px' },
+    { k: 'search', g: '교회 앱', n: '검색창', def: '앱 검색', defLabel: '검색창 안내 문구', sel: '#search', pc: '15px', mo: '16px' },
+    { k: 'catTitle', g: '교회 앱', n: '카테고리 이름', sel: '#apps .group-title>span:first-child', pc: '17px', mo: '17px', note: '문구는 카테고리 옆 [카테고리 수정]에서 바꿉니다.' },
+    { k: 'appName', g: '교회 앱', n: '앱 이름', sel: '#apps .app-tx strong', pc: '15.5px', mo: '14.5px', note: '문구는 각 앱의 연필 버튼에서 바꿉니다.' },
+    { k: 'appDesc', g: '교회 앱', n: '앱 설명', sel: '#apps .app-tx small', pc: '12.5px', mo: '11.5px', note: '아주 좁은 휴대폰 화면에서는 설명이 숨겨집니다.' },
+    { k: 'appsEmpty', g: '교회 앱', n: '앱이 없을 때 안내', def: '표시할 앱이 없습니다.', sel: '#appsEmpty', pc: '15px', mo: '15px' },
+
+    { k: 'ddTitle', g: '교회 일정', n: '일정 큰 제목', def: '교회 일정', el: '#ddaySec .sec-title', sel: '#ddaySec .sec-title', pc: 'clamp(25px,2.5vw,32px)', mo: '25px' },
+    { k: 'ddEyebrow', g: '교회 일정', n: '일정 작은 영문 라벨', def: 'SCHEDULE', el: '#ddaySec .eyebrow', sel: '#ddaySec .eyebrow', pc: '12px', mo: '12px', hide: true },
+    { k: 'ddName', g: '교회 일정', n: '일정 이름', sel: '#ddaySec .dd-name', pc: '19px', mo: '17px' },
+    { k: 'ddDate', g: '교회 일정', n: '일정 날짜', sel: '#ddaySec .dd-date', pc: '13.5px', mo: '13px' },
+    { k: 'ddCount', g: '교회 일정', n: 'D-day 숫자', sel: '#ddaySec .dd-count', pc: '30px', mo: '23px' },
+    { k: 'ddMore', g: '교회 일정', n: "'게시판 보기' 글자", def: '게시판 보기 ›', sel: '#ddaySec .dd-more', pc: '13px', mo: '13px' },
+    { k: 'cal', g: '교회 일정', n: '달력 (달력형일 때)', sel: '#ddaySec .cal-title,#ddaySec .cal-sub>span', pc: '19px', mo: '17px' },
+
+    { k: 'bannerTitle', g: '배너', n: '배너 큰 글씨', sel: '.slide .cap strong', pc: 'clamp(26px,3.6vw,48px)', mo: 'clamp(23px,7vw,32px)', note: '문구는 [배너 관리]에서 바꿉니다.' },
+    { k: 'bannerSub', g: '배너', n: '배너 작은 글씨', sel: '.slide .cap span', pc: 'clamp(14px,1.4vw,18px)', mo: '14px', note: '문구는 [배너 관리]에서 바꿉니다.' },
+
+    { k: 'navNews', g: '상단 메뉴', n: '메뉴 1 (컴퓨터)', def: '소식', el: '.gnb a[href="#bannerSec"]', sel: '.gnb a[href="#bannerSec"]', pc: '15.5px', mo: '15.5px' },
+    { k: 'navDday', g: '상단 메뉴', n: '메뉴 2 (컴퓨터)', def: '교회 일정', el: '.gnb a[href="#ddaySec"]', sel: '.gnb a[href="#ddaySec"]', pc: '15.5px', mo: '15.5px' },
+    { k: 'navApps', g: '상단 메뉴', n: '메뉴 3 (컴퓨터)', def: '교회 앱', el: '.gnb a[href="#appsSec"]', sel: '.gnb a[href="#appsSec"]', pc: '15.5px', mo: '15.5px' },
+
+    { k: 'tabHome', g: '휴대폰 하단 메뉴', n: '하단 메뉴 1', def: '홈', el: '.tabbar [data-tab=home]>span:last-child', sel: '.tabbar [data-tab=home]>span:last-child', pc: '11.5px', mo: '11.5px' },
+    { k: 'tabDday', g: '휴대폰 하단 메뉴', n: '하단 메뉴 2', def: '일정', el: '.tabbar [data-tab=dday]>span:last-child', sel: '.tabbar [data-tab=dday]>span:last-child', pc: '11.5px', mo: '11.5px' },
+    { k: 'tabApps', g: '휴대폰 하단 메뉴', n: '하단 메뉴 3', def: '앱', el: '.tabbar [data-tab=apps]>span:last-child', sel: '.tabbar [data-tab=apps]>span:last-child', pc: '11.5px', mo: '11.5px' },
+    { k: 'tabMember', g: '휴대폰 하단 메뉴', n: '하단 메뉴 4 (로그인 전)', def: '교인', sel: '#tabMemberLabel', pc: '11.5px', mo: '11.5px' },
+
+    { k: 'footText', g: '맨 아래', n: '맨 아래 문구', sel: '#footText', pc: '14px', mo: '14px', note: '문구는 [화면 설정]의 "맨 아래 문구"에서 바꿉니다.' }
+  ];
+  var TEXT_SIZES = [70, 80, 90, 100, 110, 120, 130, 145, 160, 180];
+  var TEXTPREVIEW = null;
+  // 저장된 값(JSON 글자)을 읽으면서, 정해진 형식에 맞는 것만 받아들입니다.
+  function parseTextCfg(raw) {
+    var j = {}; try { j = JSON.parse(raw || '{}') || {}; } catch (e) { j = {}; }
+    function clean(o) {
+      var r = {}; if (!o || typeof o !== 'object') return r;
+      if (typeof o.text === 'string' && o.text.trim()) r.text = o.text.trim().slice(0, 60);
+      if (fontCss(o.font)) r.font = o.font;
+      var z = Math.round(+o.size); if (z >= 60 && z <= 200 && z !== 100) r.size = z;
+      if (/^[45678]00$/.test(String(o.weight))) r.weight = String(o.weight);
+      if (/^#[0-9a-f]{6}$/i.test(o.color || '')) r.color = o.color;
+      if (/^#[0-9a-f]{6}$/i.test(o.colorDark || '')) r.colorDark = o.colorDark;
+      if (o.hide) r.hide = 1;
+      return r;
+    }
+    var out = { all: clean(j.all), items: {} };
+    TEXT_ITEMS.forEach(function (t) { var c = clean(j.items && j.items[t.k]); if (Object.keys(c).length) out.items[t.k] = c; });
+    return out;
+  }
+  var TEXTCFG = { all: {}, items: {} };
+  function txt(key) {
+    var o = TEXTCFG.items[key]; if (o && o.text) return o.text;
+    for (var i = 0; i < TEXT_ITEMS.length; i++) if (TEXT_ITEMS[i].k === key) return TEXT_ITEMS[i].def || '';
+    return '';
+  }
+  function textCss(cfg) {
+    var pc = [], mo = [], allK = (cfg.all.size || 100) / 100;
+    if (cfg.all.font) pc.push(':root{--font:' + fontCss(cfg.all.font) + '}');
+    if (allK !== 1) pc.push('body{font-size:calc(clamp(15px,.2vw + 14px,16px) * ' + allK + ')}');
+    TEXT_ITEMS.forEach(function (t) {
+      var o = cfg.items[t.k] || {}, d = [], k = Math.round(allK * (o.size || 100)) / 100;
+      var sels = t.sel.split(',');
+      function pre(p) { return sels.map(function (x) { return p + ' ' + x; }).join(','); }
+      if (o.font) d.push('font-family:' + fontCss(o.font) + '!important');
+      if (o.weight) d.push('font-weight:' + o.weight + '!important');
+      if (k !== 1) {
+        pc.push(pre('html body') + '{font-size:calc(' + t.pc + ' * ' + k + ')!important}');
+        mo.push(pre('html body') + '{font-size:calc(' + t.mo + ' * ' + k + ')!important}');
+      }
+      if (o.hide) d.push('display:none!important');
+      if (d.length) pc.push(pre('html body') + '{' + d.join(';') + '}');
+      if (o.color) pc.push(pre('html[data-theme=light] body') + '{color:' + o.color + '!important}');
+      if (o.colorDark) pc.push(pre('html[data-theme=dark] body') + '{color:' + o.colorDark + '!important}');
+    });
+    return pc.join('\n') + (mo.length ? '\n@media (max-width:760px){' + mo.join('\n') + '}' : '');
+  }
+  function applyTexts(s) {
+    TEXTCFG = parseTextCfg(TEXTPREVIEW != null ? TEXTPREVIEW : s['글자설정']);
+    var st = $('textStyle');
+    if (!st) { st = el('style'); st.id = 'textStyle'; document.head.appendChild(st); }
+    st.textContent = textCss(TEXTCFG);
+    TEXT_ITEMS.forEach(function (t) {
+      if (!t.el) return;
+      var n = document.querySelector(t.el), v = txt(t.k);
+      if (n && n.textContent !== v) n.textContent = v;
+    });
+    $('search').placeholder = txt('search'); $('search').setAttribute('aria-label', txt('search'));
+  }
+
+  // 관리자: 글자 설정 창. focusKey 를 주면 그 항목을 펼친 채로 엽니다.
+  function openTextForm(focusKey) {
+    var saved = S()['글자설정'] || '';
+    var cfg = parseTextCfg(saved);
+    var w = el('div', 'tx-form');
+    function out() {
+      var o = { all: cfg.all, items: {} };
+      Object.keys(cfg.items).forEach(function (k) { if (Object.keys(cfg.items[k]).length) o.items[k] = cfg.items[k]; });
+      return (Object.keys(o.all).length || Object.keys(o.items).length) ? JSON.stringify(o) : '';
+    }
+    var timer2 = null;
+    function live() {   // 고르는 즉시 뒤의 화면에 적용 (저장하지 않고 닫으면 원래대로)
+      clearTimeout(timer2);
+      timer2 = setTimeout(function () { if (!document.body.contains(w)) return; TEXTPREVIEW = out(); SEEN = {}; render(); }, 150);
+    }
+    function select(label, val, opts, on) {
+      var l = el('label', 'tx-f'); l.appendChild(el('span', null, label));
+      var s = el('select'); opts.forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; s.appendChild(op); });
+      s.value = val; s.addEventListener('change', function () { on(s.value); });
+      l.appendChild(s); return l;
+    }
+    var FONT_OPTS = FONT_LIST.map(function (f) { return [f[0], f[1]]; });
+    function sizeOpts(cur) {
+      var list = TEXT_SIZES.slice(); if (list.indexOf(cur) < 0) { list.push(cur); list.sort(function (a, b) { return a - b; }); }
+      return list.map(function (z) { return [String(z), z === 100 ? '기본 크기' : z + '%']; });
+    }
+    function colorField(label, o, key, fallback) {
+      var box = el('div', 'tx-f'); box.appendChild(el('span', null, label));
+      var row = el('div', 'tx-color');
+      var ck = el('label'); var c = el('input'); c.type = 'checkbox'; c.checked = !!o[key]; ck.appendChild(c); ck.appendChild(el('span', null, '직접 정하기'));
+      var pick = el('input'); pick.type = 'color'; pick.value = o[key] || fallback; pick.disabled = !o[key]; pick.setAttribute('aria-label', label);
+      function set() { pick.disabled = !c.checked; if (c.checked) o[key] = pick.value; else delete o[key]; }
+      c.addEventListener('change', function () { set(); box.dispatchEvent(new Event('txchange', { bubbles: true })); });
+      pick.addEventListener('input', function () { set(); box.dispatchEvent(new Event('txchange', { bubbles: true })); });
+      row.appendChild(ck); row.appendChild(pick); box.appendChild(row); return box;
+    }
+    function panel(t) {   // t 가 없으면 '전체 글자'
+      var o = t ? (cfg.items[t.k] = cfg.items[t.k] || {}) : cfg.all;
+      var d = el('details', 'tx-item'), sum = el('summary');
+      var name = el('span', 'tx-n', t ? t.n : '전체 글자 (한꺼번에 바꾸기)'), cur = el('span', 'tx-cur');
+      sum.appendChild(name); sum.appendChild(cur); d.appendChild(sum);
+      var body = el('div', 'tx-body'); d.appendChild(body);
+      function mark() {
+        var changed = Object.keys(o).length > 0;
+        d.classList.toggle('changed', changed);
+        cur.textContent = (t && t.def ? (o.text || t.def) : '') + (changed ? ' · 변경됨' : '');
+      }
+      function changed() { mark(); live(); }
+      function build() {
+        body.textContent = '';
+        if (t && t.def) {
+          var l = el('label', 'tx-f wide'); l.appendChild(el('span', null, t.defLabel || '문구'));
+          var i = el('input'); i.type = 'text'; i.maxLength = 60; i.value = o.text || ''; i.placeholder = t.def;
+          i.addEventListener('input', function () { if (i.value.trim()) o.text = i.value.trim(); else delete o.text; changed(); });
+          l.appendChild(i); l.appendChild(el('small', null, '비워 두면 "' + t.def + '"')); body.appendChild(l);
+        }
+        body.appendChild(select('글꼴', o.font || '', [['', t ? '전체 설정 따름' : '원래 글꼴']].concat(FONT_OPTS), function (v) { if (v) o.font = v; else delete o.font; changed(); }));
+        body.appendChild(select('크기', String(o.size || 100), sizeOpts(o.size || 100), function (v) { if (+v !== 100) o.size = +v; else delete o.size; changed(); }));
+        if (t) {
+          body.appendChild(select('굵기', o.weight || '', [['', '원래 굵기'], ['400', '보통'], ['500', '약간 굵게'], ['700', '굵게'], ['800', '아주 굵게']], function (v) { if (v) o.weight = v; else delete o.weight; changed(); }));
+          body.appendChild(colorField('글자색 (주간)', o, 'color', '#222222'));
+          body.appendChild(colorField('글자색 (야간)', o, 'colorDark', '#e8edf3'));
+          if (t.hide) {
+            var h = el('label', 'tx-hide'), hc = el('input'); hc.type = 'checkbox'; hc.checked = !!o.hide;
+            hc.addEventListener('change', function () { if (hc.checked) o.hide = 1; else delete o.hide; changed(); });
+            h.appendChild(hc); h.appendChild(el('span', null, '이 글자는 화면에서 숨기기')); body.appendChild(h);
+          }
+          if (t.note) body.appendChild(el('p', 'tx-note', t.note));
+        }
+        body.appendChild(btn('이 항목 원래대로', 'btn sm ghost tx-reset', function () { Object.keys(o).forEach(function (k) { delete o[k]; }); build(); changed(); }));
+      }
+      body.addEventListener('txchange', changed);
+      build(); mark();
+      // 컴퓨터에서는 항목을 펼치면 뒤 화면도 그 글자가 있는 곳으로 이동합니다.
+      if (t) d.addEventListener('toggle', function () {
+        if (!d.open || window.innerWidth <= 760) return;
+        var n = document.querySelector(t.sel.split(',')[0]);
+        if (!n || !n.getClientRects().length || n.closest('.top,.tabbar')) return;
+        window.scrollTo({ top: Math.max(0, n.getBoundingClientRect().top + window.pageYOffset - window.innerHeight * 0.35), behavior: MOTION ? 'smooth' : 'auto' });
+      });
+      return d;
+    }
+    w.appendChild(el('p', 'mf-note', '항목을 눌러 펼친 뒤 바꾸세요. 고르는 즉시 뒤 화면에 적용되며, [저장]을 눌러야 모든 사람에게 반영됩니다. 글꼴은 기기에 들어 있는 기본 글꼴만 사용하므로, 휴대폰 기종에 따라 일부 글꼴은 비슷한 모양으로 보일 수 있습니다.'));
+    w.appendChild(panel(null));
+    var group = '', target = null;
+    TEXT_ITEMS.forEach(function (t) {
+      if (t.g !== group) { group = t.g; w.appendChild(el('h4', 'tx-g', group)); }
+      var d = panel(t); w.appendChild(d);
+      if (t.k === focusKey) { d.open = true; target = d; }
+    });
+    var resetAll = btn('전체 원래대로', 'btn danger', function () {
+      if (!confirm('모든 글자 설정을 처음 상태로 되돌릴까요? ([저장]을 눌러야 확정됩니다)')) return;
+      cfg = { all: {}, items: {} };
+      TEXTPREVIEW = ''; SEEN = {}; render();
+      closeModal(); saveTexts('').then(function () { toast('글자를 원래대로 되돌렸습니다.'); }).catch(function (e) { toast(e.message, 'err'); });
+    });
+    formModal('글자 설정 (문구 · 글꼴)', [{ k: '__tx', f: { node: w, get: out } }], {
+      extra: [resetAll],
+      onSave: function (v) { return saveTexts(v.__tx); }
+    });
+    modalClose = function () { TEXTPREVIEW = null; if (DATA) { SEEN = {}; render(); } };
+    if (target) setTimeout(function () { target.scrollIntoView({ block: 'start' }); var i = target.querySelector('input[type=text],select'); if (i) i.focus({ preventScroll: true }); }, 60);
+  }
+  function saveTexts(value) {
+    return saveSettings({ '글자설정': value }).then(function (j) {
+      // 예전 버전의 Code.gs 는 '글자설정'을 모른 채 '성공'으로 답하므로, 실제로 저장되었는지 확인합니다.
+      if (value && (S()['글자설정'] || '') !== value) throw new Error('저장되지 않았습니다. Apps Script에 새 Code.gs를 붙여넣고 [배포 관리 → 새 버전]으로 다시 배포해 주세요.');
+      return j;
+    });
+  }
+
+  // 지금 보고 있는 구역을 상단 메뉴와 하단 메뉴에 표시
+  (function spy() {
+    var ids = ['bannerSec', 'ddaySec', 'appsSec'], tick = false;
+    function on() {
+      tick = false;
+      var line = Math.min(window.innerHeight * 0.4, 360), cur = '';
+      ids.forEach(function (id) { var n = $(id); if (n && !n.hidden && n.getBoundingClientRect().top <= line) cur = id; });
+      if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 4 && window.pageYOffset > 0) cur = 'appsSec';
+      document.querySelectorAll('.gnb a').forEach(function (a) { a.classList.toggle('cur', a.getAttribute('href') === '#' + cur); });
+      var tab = cur === 'ddaySec' ? 'dday' : cur === 'appsSec' ? 'apps' : 'home';
+      document.querySelectorAll('.tabbar [data-tab]').forEach(function (a) { a.classList.toggle('cur', a.getAttribute('data-tab') === tab); });
+    }
+    window.addEventListener('scroll', function () { if (!tick) { tick = true; setTimeout(on, 80); } }, { passive: true });
+    window.addEventListener('load', on); on();
+  })();
+
   // 로고 바꾸기: 주간(밝은 화면)용 / 야간(어두운 화면)용을 따로 올릴 수 있음
   function openLogoForm() {
     var s = S();
@@ -1643,7 +1880,7 @@
     var b = $('tabMember'), lab = $('tabMemberLabel');
     if (!b) return;
     b.hidden = !API;
-    if (lab) lab.textContent = MEMBER.token ? '내 정보' : '교인';
+    if (lab) lab.textContent = MEMBER.token ? '내 정보' : txt('tabMember');
   }
   function openMemberMenu() {
     var b = el('div', 'inst');

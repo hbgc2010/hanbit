@@ -713,3 +713,126 @@ body{letter-spacing:-.012em}
 
 /* 모바일에서도 주간/야간 버튼의 아이콘은 보이게 (예전 모바일 규칙이 글자칸과 함께 숨기던 것을 되돌림) */
 .theme button span.ic{display:inline-block}
+
+/* =====================================================================
+   UX 개선: 누르기 쉬운 크기 · 부드러운 모서리 · 구분이 잘 되는 카드
+   ===================================================================== */
+:root{--r-sm:8px;--r:16px;--page:#f5f7fa;--shadow:0 1px 2px rgba(16,35,55,.05),0 4px 14px rgba(16,35,55,.05);--shadow-up:0 10px 26px rgba(16,35,55,.13)}
+:root[data-theme=dark]{--page:#0b131c;--shadow:none;--shadow-up:0 10px 26px rgba(0,0,0,.4)}
+
+/* 버튼 · 입력 칸 */
+.btn{border-radius:var(--r-sm)}
+.btn.sm{min-height:36px;padding:0 14px}
+.adm-edit,.adm-mini,.cal-nav,.cal-add,.emoji,.adm-link{border-radius:var(--r-sm)}
+.mf input[type=text],.mf input[type=password],.mf input[type=number],.mf input[type=date],.mf select,.mf input:not([type]),.op-row select{border-radius:var(--r-sm);min-height:44px}
+.seg{border-radius:var(--r-sm);overflow:hidden}
+.modal{border-radius:var(--r);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.mf-note,.m-err,.bm-row,.mm-row,.vm-card,.style-stage{border-radius:var(--r-sm)}
+.toast{border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.totop{border-radius:50%;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+
+/* 상단 메뉴: 지금 보는 곳 표시 */
+.gnb a.cur{color:var(--primary);font-weight:700}
+.gnb a.cur::after{transform:scaleX(1)}
+
+/* 교회 일정: 한 건씩 카드로 (누를 수 있는 곳이 분명하게) */
+.dday-list{gap:16px}
+.dday-list:not(.is-list) .dd-in{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:var(--r);padding:20px 20px 18px;align-content:start;transition:background .2s,border-color .2s,transform .2s}
+.dday-list:not(.is-list) a.dd-in:hover{background:rgba(255,255,255,.12);border-color:rgba(140,194,240,.55);transform:translateY(-3px)}
+.dday-list:not(.is-list) .dd.today .dd-in{border:2px solid #8cc2f0}
+.dday-list:not(.is-list) .dd.hid .dd-in{border-style:dashed}
+.dday-list:not(.is-list) .dd .badge{left:14px;top:-9px}
+.dday-list:not(.is-list) .dd .adm-edit{right:10px;bottom:10px}
+.dd-count{font-size:30px}
+.dd-name{margin-top:14px}
+.dd-date{font-size:13.5px}
+.dd-more{margin-top:14px;padding-top:11px;border-top:1px solid rgba(255,255,255,.14);color:#a9d3f5;font-weight:600}
+.is-list .dd-more{display:none}
+.is-list .dd-name{margin-top:0}
+.cal-grid{border-radius:var(--r-sm);overflow:hidden}
+.cal-ev{border-radius:4px}
+
+/* 교회 앱: 연한 바탕 위의 흰 카드 */
+.apps-sec{max-width:none;padding-left:max(20px,calc((100% - var(--wrapw))/2 + 20px));padding-right:max(20px,calc((100% - var(--wrapw))/2 + 20px));background:var(--page)}
+.tools{background:var(--page);border-bottom:0;padding:10px 0;margin-bottom:0;gap:10px}
+.chips{gap:8px;padding:3px 0}
+.chip{border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink2);padding:9px 18px;min-height:40px;margin:0}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.on,.chip.on:hover,:root[data-theme=dark] .chip.on{background:var(--btn-bg);border-color:var(--btn-bg);color:#fff}
+:root[data-theme=dark] .chip{color:var(--ink2)}
+#search,#search:focus{width:230px;min-height:42px;margin:0;padding:8px 16px 8px 42px;border:1px solid var(--line);border-radius:999px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d8b99' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") 15px 50%/18px 18px no-repeat}
+#search:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,76,130,.14)}
+.group{margin-top:36px}
+.group.catbox{padding:20px 18px;border-radius:calc(var(--r) + 4px)}
+.grid{gap:14px}
+.app{background:var(--card);border-color:var(--line2);border-radius:var(--r);box-shadow:var(--shadow)}
+.app:hover{background:var(--card);border-color:var(--primary);box-shadow:var(--shadow-up)}
+.motion .app:hover{transform:translateY(-3px)}
+.app .app-ico{background:#eef3f9}
+:root[data-theme=dark] .app .app-ico{background:#1b2b3d}
+.app:hover .app-ico{background:#dfebf7}
+:root[data-theme=dark] .app:hover .app-ico{background:#23405e}
+.app.tinted .app-ico{background:rgba(255,255,255,.26)}
+.catbox.tinted .app{background:rgba(255,255,255,.12);border-color:rgba(127,127,127,.28);box-shadow:none}
+.catbox.tinted .app .app-ico{background:rgba(255,255,255,.24);color:inherit}
+.app-kind,.app-vis{border-radius:6px;left:10px;bottom:8px}
+.app-kind{left:auto;right:10px}
+.badge{border-radius:6px}
+.skel-card{border-radius:var(--r)}
+
+/* 글자 설정 창 */
+.tx-form{display:grid;gap:8px}
+.tx-g{margin:12px 0 0;font-size:13px;color:var(--primary)}
+.tx-item{border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);scroll-margin-top:8px}
+.tx-item.changed{border-color:var(--primary)}
+.tx-item summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px 14px;list-style:none;min-height:46px}
+.tx-item summary::-webkit-details-marker{display:none}
+.tx-item summary::after{content:"▾";color:var(--muted);flex:none}
+.tx-item[open] summary::after{content:"▴"}
+.tx-n{font-weight:700;font-size:14.5px}
+.tx-cur{margin-left:auto;color:var(--muted);font-size:12.5px;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 14px 14px}
+.tx-f{display:grid;gap:4px;font-size:13px;font-weight:600;align-content:start;min-width:0}
+.tx-f.wide,.tx-note,.tx-hide{grid-column:1/-1}
+.tx-f input[type=text],.tx-f select{font:inherit;font-size:15px;font-weight:400;min-height:42px;padding:8px 10px;border:1px solid var(--strong-line);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);width:100%;min-width:0}
+.tx-f small{color:var(--muted);font-weight:400}
+.tx-color{display:flex;align-items:center;gap:10px;min-height:42px}
+.tx-color label,.tx-hide{display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer}
+.tx-color input[type=checkbox],.tx-hide input{width:18px;height:18px;accent-color:var(--primary)}
+.tx-color input[type=color]{width:46px;height:34px;padding:0;border:1px solid var(--line);background:none;cursor:pointer}
+.tx-color input[type=color]:disabled{opacity:.3;cursor:default}
+.tx-note{margin:0;font-size:12.5px;color:var(--muted)}
+.tx-reset{grid-column:1/-1;justify-self:start}
+
+@media (min-width:761px){
+  /* 컴퓨터에서 글자 설정 창은 오른쪽에 붙여, 바뀌는 화면이 보이게 */
+  .modal-bg:has(.tx-form){justify-content:flex-end;background:rgba(0,0,0,.18)}
+  .modal:has(.tx-form){max-width:440px;height:100%;max-height:94vh}
+  .modal:has(.tx-form) .modal-body{flex:1}
+}
+@media (max-width:760px){
+  .apps-sec{padding-left:16px;padding-right:16px}
+  .tools{gap:8px}
+  .chips{flex-basis:100%}
+  #search,#search:focus{width:100%}
+  .grid,.skel-grid{gap:10px}
+  .app{padding:16px 6px 14px}
+  .app-kind,.app-vis{position:static;font-size:10px}
+  .group{margin-top:28px}
+  .dday-list:not(.is-list){gap:12px}
+  .dday-list:not(.is-list) .dd-in{padding:16px}
+  .dd-count{font-size:23px}
+  .dd-name{margin-top:0;font-size:17px}
+  .dd-more{margin-top:8px;padding-top:0;border-top:0}
+  .tabbar a.cur{color:#fff;box-shadow:inset 0 3px 0 #9fd0f5}
+  .modal-bg:has(.tx-form){background:rgba(0,0,0,.12)}
+  .modal:has(.tx-form){height:62vh;max-height:62vh}
+  .modal:has(.tx-form) .modal-body{flex:1}
+  .modal{border-radius:var(--r) var(--r) 0 0}
+}
+@media (max-width:400px){.tx-body{grid-template-columns:1fr}}
+
+/* 관리자 띠의 버튼: 글자가 잘리지 않게 */
+.adminbar-r{flex-wrap:wrap}
+.adminbar-r .btn{white-space:nowrap}
+@media (max-width:600px){.adminbar-r{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.adminbar-r .btn{padding:0 4px;font-size:12px;gap:3px}.adminbar-r .btn .ic{display:none}.adminbar-t{display:none}}
