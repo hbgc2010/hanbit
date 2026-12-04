@@ -867,7 +867,6 @@
     $('bannerTools').appendChild(btn('🖼 배너 관리', 'btn sm', openBannerManager));
     $('ddayTools').appendChild(btn('＋ 일정 추가', 'btn sm light', function () { openDdayForm(null); }));
     $('ddayTools').appendChild(btn('🧩 보기 방식', 'btn sm light', openDdayViewForm));
-    $('appsTools').appendChild(btn('✏️ 제목 수정', 'btn sm ghost', function () { openTextForm('appsTitle'); }));
     $('appsTools').appendChild(btn('🎨 모양 · 아이콘', 'btn sm ghost', openDecorForm));
     $('appsTools').appendChild(btn('🗂 카테고리 관리', 'btn sm ghost', openCategoryManager));
     $('photoTools').appendChild(btn('✏️ 제목 수정', 'btn sm ghost', function () { openTextForm('photoTitle'); }));
@@ -1430,8 +1429,6 @@
   // k: 저장 이름, g: 묶음, n: 관리자에게 보이는 이름, sel: 적용할 화면 요소, pc/mo: 원래 글자 크기(컴퓨터/스마트폰)
   // def: 문구를 바꿀 수 있는 항목의 기본 문구, el: 문구를 넣을 요소, hide: 숨기기 가능, note: 안내
   var TEXT_ITEMS = [
-    { k: 'appsTitle', g: '교회 앱', n: '앱 모음 큰 제목', def: '교회 앱 모아보기', el: '#appsSec .sec-title', sel: '#appsSec .sec-title', pc: 'clamp(25px,2.5vw,32px)', mo: '25px' },
-    { k: 'appsEyebrow', g: '교회 앱', n: '앱 모음 작은 영문 라벨', def: 'CHURCH APPS', el: '#appsSec .eyebrow', sel: '#appsSec .eyebrow', pc: '12px', mo: '12px', hide: true },
     { k: 'chips', g: '교회 앱', n: '카테고리 선택 버튼', def: '전체', defLabel: "'전체' 버튼의 문구", sel: '.chips .chip', pc: '15px', mo: '15px' },
     { k: 'search', g: '교회 앱', n: '검색창', def: '앱 검색', defLabel: '검색창 안내 문구', sel: '#search', pc: '15px', mo: '16px' },
     { k: 'catTitle', g: '교회 앱', n: '카테고리 이름', sel: '#apps .group-title>span:first-child', pc: '17px', mo: '17px', note: '문구는 카테고리 옆 [카테고리 수정]에서 바꿉니다.' },
@@ -1953,7 +1950,8 @@
   ];
   var ICON_COLORS = [['blue', '파랑'], ['sky', '하늘'], ['teal', '청록'], ['green', '초록'], ['amber', '노랑'], ['orange', '주황'], ['rose', '분홍'], ['purple', '보라'], ['slate', '회색'], ['navy', '남색']];
   var APPSHAPES = [['card', '카드', '흰 상자 안에 아이콘과 이름'], ['round', '아이콘만', '상자 없이 아이콘과 이름'], ['list', '가로 목록', '왼쪽 아이콘, 오른쪽 설명'], ['small', '작게 모아보기', '휴대폰 홈 화면처럼 4칸']];
-  var ICONSTYLES = [['soft', '파스텔'], ['solid', '컬러'], ['line', '단색 선'], ['emoji', '이모지']];
+  var ICONSTYLES = [['soft', '파스텔'], ['solid', '컬러'], ['line', '단색 선'], ['none', '배경 없음'], ['emoji', '이모지']];
+  function iconSize(v) { return Math.min(140, Math.max(70, Math.round(num(v, 100)))); }
   var ICONSTYLE = 'soft';
   function pick(list, v) { v = (v || '').trim(); return list.some(function (x) { return x[0] === v; }) ? v : list[0][0]; }
   function parseIcon(v) {
@@ -1974,6 +1972,7 @@
     var box = $('apps'), shape = pick(APPSHAPES, s['앱모양']);
     APPSHAPES.forEach(function (x) { box.classList.toggle('shape-' + x[0], x[0] === shape); });
     ICONSTYLES.forEach(function (x) { box.classList.toggle('ico-' + x[0], x[0] === ICONSTYLE); });
+    box.style.setProperty('--ik', iconSize(s['아이콘크기']) / 100);
   }
   // 아이콘 고르기 칸: 그림 + 색, 또는 직접 올린 사진·이모지
   function fIcon(label, val, o) {
@@ -2029,12 +2028,24 @@
     mark(); w.appendChild(row);
     return { node: w, get: function () { return st.v; } };
   }
+  // 아이콘 크기: 움직이면 바로 아래 보기와 뒤 화면에 적용 (저장하지 않고 닫으면 원래대로)
+  function sizeField(cur) {
+    var w = el('label', 'mf'), lab = el('span', 'mf-l'), r = el('input'), pv = el('span', 'size-pv');
+    r.type = 'range'; r.min = 70; r.max = 140; r.step = 5; r.value = cur; r.setAttribute('aria-label', '아이콘 크기');
+    pv.appendChild(iconEl('church'));
+    function mark() { lab.textContent = '아이콘 크기 ' + r.value + '%'; pv.style.setProperty('--ik', r.value / 100); }
+    r.addEventListener('input', function () { mark(); $('apps').style.setProperty('--ik', r.value / 100); });
+    mark(); w.appendChild(lab); w.appendChild(r); w.appendChild(pv);
+    return { node: w, get: function () { return String(r.value); } };
+  }
   function openDecorForm() {
     var s = S();
     formModal('앱 모양 · 아이콘', [
       { k: '앱모양', f: choiceField('앱 상자 모양', APPSHAPES, pick(APPSHAPES, s['앱모양']), 'shapes') },
-      { k: '아이콘스타일', f: choiceField('아이콘 꾸밈', ICONSTYLES, pick(ICONSTYLES, s['아이콘스타일']), 'styles') }
+      { k: '아이콘스타일', f: choiceField('아이콘 꾸밈', ICONSTYLES, pick(ICONSTYLES, s['아이콘스타일']), 'styles') },
+      { k: '아이콘크기', f: sizeField(iconSize(s['아이콘크기'])) }
     ], { note: '아이콘 그림과 색은 각 앱의 연필 버튼에서 고릅니다.', onSave: function (v) { return saveChecked(v); } });
+    modalClose = function () { if (DATA) applyDecor(S()); };
   }
 
   /* ================= 카테고리 관리: 추가 · 이름 · 삭제 ================= */

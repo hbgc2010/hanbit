@@ -1019,3 +1019,101 @@ body{letter-spacing:-.012em}
   .tabbar a.cur{color:var(--primary);box-shadow:none}
   .tabbar .ic svg .a{stroke:currentColor}
 }
+
+/* =====================================================================
+   세련되게: 여백 · 은은한 그림자 · 가벼운 선  /  아이콘 크기(--ik) · 배경 없음
+   ===================================================================== */
+:root{--page:#f7f8fa;--r:18px;--line2:#eceef1;--shadow:0 1px 2px rgba(15,30,50,.04),0 6px 20px rgba(15,30,50,.05);--shadow-up:0 14px 34px rgba(15,30,50,.11)}
+:root[data-theme=dark]{--page:#0b121b;--line2:#223244;--shadow:none;--shadow-up:0 14px 34px rgba(0,0,0,.4)}
+body{background:var(--page);-webkit-font-smoothing:antialiased}
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-bottom-color:var(--line2)}
+.top.scrolled{border-bottom-color:var(--line2);box-shadow:0 4px 18px rgba(15,30,50,.05)}
+.member-row{background:transparent;border-bottom-color:var(--line2)}
+.top-in{min-height:68px}
+.gnb a{font-weight:500;padding-top:24px;padding-bottom:24px}
+.gnb a::after{bottom:14px;height:2px;border-radius:2px}
+
+.banner-sec{padding-top:24px}
+.banner{border-radius:24px;box-shadow:var(--shadow)}
+.cap strong{font-weight:700;letter-spacing:-.04em}
+.nav{width:40px;height:40px;line-height:36px;font-size:22px;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.nav.prev{top:auto;bottom:20px;right:68px}
+.nav.next{top:auto;bottom:20px;right:20px}
+.dots{top:auto;bottom:34px}
+.dot{width:7px;height:7px;border:0;background:rgba(255,255,255,.45);transition:width .3s,background .3s}
+.dot.on{width:22px;border-radius:4px;background:#fff}
+
+.dday-band,.apps-sec,.tools{background:var(--page)}
+.dday-band{padding-top:60px}
+.sec-title,.dday-band .sec-title{font-size:24px;letter-spacing:-.04em}
+.eyebrow,.dday-band .eyebrow{color:var(--muted);font-weight:600;font-size:11px}
+.dday-list:not(.is-list) .dd-in,.dday-list:not(.is-list) a.dd-in:hover{background:var(--card);border-color:var(--line2);box-shadow:var(--shadow);border-radius:var(--r);padding:22px}
+.dday-list:not(.is-list) a.dd-in:hover{box-shadow:var(--shadow-up);border-color:var(--line2)}
+.dday-list:not(.is-list) .dd.today .dd-in{border-color:var(--primary)}
+.dd-more{border-top:0;padding-top:0;font-size:12.5px}
+
+/* 앱: 제목 없이 바로 카테고리 선택부터 */
+body:not(.is-admin) #appsSec .sec-head{display:none}
+#appsSec .sec-head{justify-content:flex-end;margin-bottom:12px}
+.apps-sec{padding-top:48px;padding-bottom:56px}
+.chips{gap:6px}
+.chip{border-color:transparent;background:transparent;color:var(--muted);font-weight:500;padding:9px 16px}
+.chip:hover{border-color:transparent;background:var(--card);color:var(--ink)}
+.chip.on,.chip.on:hover,:root[data-theme=dark] .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#search,#search:focus{border-color:var(--line2);box-shadow:var(--shadow)}
+#search:focus{border-color:var(--primary)}
+.group{margin-top:32px}
+.group-title{font-size:15px;color:var(--ink2);display:flex;align-items:center;gap:12px}
+.group-title::after{content:"";flex:1;height:1px;background:var(--line);opacity:.6;order:1}
+.group-title .mv{order:2}
+.app{border-color:var(--line2);box-shadow:var(--shadow)}
+.app:hover{border-color:var(--line2);box-shadow:var(--shadow-up)}
+.app-tx strong{font-weight:600}
+
+/* 아이콘 크기 조절 */
+#apps .app-ico{width:calc(62px * var(--ik,1));height:calc(62px * var(--ik,1));border-radius:calc(20px * var(--ik,1))}
+#apps .app-ico .ic{width:calc(31px * var(--ik,1));height:calc(31px * var(--ik,1))}
+#apps .app-ico.emo{font-size:calc(30px * var(--ik,1))}
+#apps.shape-round .app-ico{width:calc(72px * var(--ik,1));height:calc(72px * var(--ik,1));border-radius:50%}
+#apps.shape-list .app-ico{width:calc(52px * var(--ik,1));height:calc(52px * var(--ik,1));border-radius:calc(16px * var(--ik,1))}
+#apps.shape-list .app-ico .ic{width:calc(28px * var(--ik,1));height:calc(28px * var(--ik,1))}
+#apps.shape-small .app-ico{width:calc(58px * var(--ik,1));height:calc(58px * var(--ik,1));border-radius:calc(18px * var(--ik,1))}
+#apps.shape-small .app-ico .ic{width:calc(28px * var(--ik,1));height:calc(28px * var(--ik,1))}
+/* 배경 없음: 아이콘 그림만 (색은 앱마다 고른 색) */
+#apps.ico-none .app .app-ico,#apps.ico-none .app:hover .app-ico{background:none;box-shadow:none;color:var(--c,var(--ink));border-radius:0;overflow:visible}
+:root[data-theme=dark] #apps.ico-none .app .app-ico[class*=" c-"]{color:color-mix(in srgb,var(--c) 55%,#fff)}
+#apps.ico-none .app .app-ico .ic{width:calc(44px * var(--ik,1));height:calc(44px * var(--ik,1))}
+#apps.ico-none .app .app-ico .ic svg{stroke-width:1.45}
+#apps.ico-none .app .app-ico .ic svg .a{stroke:currentColor}
+#apps.ico-none.shape-list .app .app-ico .ic,#apps.ico-none.shape-small .app .app-ico .ic{width:calc(38px * var(--ik,1));height:calc(38px * var(--ik,1))}
+#apps.ico-none .app.tinted .app-ico{color:inherit}
+
+.photo-sec{padding-top:12px}
+.photo-grid{gap:12px}
+.foot,:root[data-theme=dark] .foot{background:transparent;border-top-color:var(--line2)}
+.adm-link{border-color:transparent}
+.btn.ghost{border-color:var(--line)}
+
+/* 꾸밈 고르기 창 */
+.choice.styles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.styles .pv-none i{background:var(--c);border-radius:50%;width:12px;height:12px}
+.size-pv{display:grid;place-items:center;height:76px;border:1px dashed var(--line);border-radius:var(--r-sm);color:var(--primary)}
+.size-pv .ic{width:calc(38px * var(--ik,1));height:calc(38px * var(--ik,1))}
+
+@media (max-width:760px){
+  .top-in{min-height:58px}
+  .banner-sec{padding-top:12px}
+  .banner{border-radius:18px}
+  .dots{bottom:16px}
+  .sec-title,.dday-band .sec-title{font-size:21px}
+  .dday-band{padding-top:36px}
+  .dday-list:not(.is-list) .dd-in,.dday-list:not(.is-list) a.dd-in:hover{padding:16px 18px}
+  .apps-sec{padding-top:28px}
+  #apps .app-ico{width:calc(56px * var(--ik,1));height:calc(56px * var(--ik,1));border-radius:calc(18px * var(--ik,1))}
+  #apps .app-ico .ic{width:calc(28px * var(--ik,1));height:calc(28px * var(--ik,1))}
+  #apps.shape-round .app-ico{width:calc(62px * var(--ik,1));height:calc(62px * var(--ik,1));border-radius:50%}
+  #apps.shape-list .app-ico{width:calc(48px * var(--ik,1));height:calc(48px * var(--ik,1));border-radius:calc(14px * var(--ik,1))}
+  #apps.shape-small .app-ico{width:calc(52px * var(--ik,1));height:calc(52px * var(--ik,1));border-radius:calc(16px * var(--ik,1))}
+  #apps.ico-none .app .app-ico .ic{width:calc(40px * var(--ik,1));height:calc(40px * var(--ik,1))}
+  .tabbar,:root[data-theme=dark] .tabbar{background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top-color:var(--line2)}
+}
