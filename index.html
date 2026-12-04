@@ -23,7 +23,7 @@ var l=matchMedia('(prefers-color-scheme: light)');var h=new Date().getHours();
 d=q.matches?true:(l.matches?false:(h>=18||h<6));}
 document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();
 </script>
-<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="stylesheet" href="style.css?v=20261204a">
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -95,6 +95,17 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}
     <div id="apps"></div>
     <p class="empty" id="appsEmpty" hidden>표시할 앱이 없습니다.</p>
   </section>
+
+  <!-- 최근 교회 사진: 누르면 사진첩으로 이동 -->
+  <section class="photo-sec wrap" id="photoSec" aria-label="최근 교회 사진" hidden>
+    <div class="sec-head">
+      <div class="sec-ttl"><span class="eyebrow">GALLERY</span><h2 class="sec-title">최근 교회 사진</h2></div>
+      <div class="sec-tools" id="photoTools" hidden></div>
+    </div>
+    <p class="empty" id="photoMsg" hidden></p>
+    <div class="photo-grid" id="photoList"></div>
+    <p class="photo-foot"><a class="btn ghost" id="photoMore" target="_blank" rel="noopener" hidden>사진첩 전체 보기</a></p>
+  </section>
 </main>
 
 <footer class="foot">
@@ -121,8 +132,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <!-- 파일 주소 끝의 ?v=... 는 '버전 표시'입니다. 카카오톡 같은 앱 안 브라우저가 예전 파일을 기억하지 않도록 업데이트할 때마다 바뀝니다. -->
-<script src="config.js?v=20261201a"></script>
-<script src="data-sample.js?v=20261201a"></script>
-<script src="app.js?v=20261201a"></script>
+<script src="config.js?v=20261204a"></script>
+<script src="data-sample.js?v=20261204a"></script>
+<script src="app.js?v=20261204a"></script>
 </body>
 </html>
