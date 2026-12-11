@@ -166,7 +166,7 @@
   // ── 효과 세기: 0 끔 / 1 약하게 / 2 보통 / 3 강하게 ── 관리자가 컴퓨터(PC)와 스마트폰을 따로 정합니다.
   var REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // 기기의 '애니메이션 끄기' 설정이 켜져 있는지
   var IS_PC = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);   // 마우스를 쓰는 컴퓨터인지
-  var FX = 2, MOTION = true, PAR = 0.12, STAG = 70, SEEN = {}, IO = null, FXPREVIEW = null, TILT = null;
+  var FX = 2, MOTION = true, STAG = 70, SEEN = {}, IO = null, FXPREVIEW = null, TILT = null;
   function fxClamp(v) { var n = parseInt(v, 10); return String(isNaN(n) || n < 0 || n > 3 ? 2 : n); }
   function fxForce(s) { var f = (s['움직임시스템무시'] || '').trim(); return f !== '' && show(f); }
   function ensureIO() {
@@ -187,7 +187,7 @@
     var n = parseInt(fxClamp(IS_PC ? s['움직임PC'] : s['움직임모바일']), 10), force = fxForce(s);
     if (REDUCED && !force) n = 0;                       // 기기가 '애니메이션 끄기' 상태이면 존중 (관리자가 무시하도록 정한 경우 제외)
     if (!('IntersectionObserver' in window)) n = 0;
-    FX = n; MOTION = n > 0; PAR = [0, 0, 0.12, 0.26][n]; STAG = [0, 40, 70, 110][n];
+    FX = n; MOTION = n > 0; STAG = [0, 40, 70, 110][n];
     var h = document.documentElement;
     h.classList.remove('fx-0', 'fx-1', 'fx-2', 'fx-3'); h.classList.add('fx-' + n);
     h.classList.toggle('motion', n > 0); h.classList.toggle('fx-force', REDUCED && force && n > 0);
@@ -238,7 +238,6 @@
       hdr.classList.toggle('scrolled', y > 8);
       bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
       up.hidden = y < 500;
-      $('banner').style.setProperty('--py', (MOTION ? Math.min(y, 600) * PAR : 0) + 'px');
     }
     window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(on); } }, { passive: true });
     on();
@@ -371,6 +370,7 @@
     renderDday(DATA.dday || [], s);
     applyDecor(s);
     renderPhotos(s);
+    renderMap(s);
     prepApps(DATA.apps || []);
     renderAdminChrome();
     renderMemberNav();
@@ -493,16 +493,47 @@
   function dateText(dt) { return dt.getFullYear() + '.' + (dt.getMonth() + 1) + '.' + dt.getDate() + ' (' + '일월화수목금토'[dt.getDay()] + ')'; }
   function redrawDday() { if (LASTDD) renderDday(LASTDD.list, LASTDD.s); }
 
+  // '09:30' 모양으로 맞춤 (시트에 '오전 9:30'처럼 직접 적은 것도 읽음)
+  function timeVal(v) {
+    var m = String(v || '').trim().match(/^(오전|오후)?\s*(\d{1,2}):(\d{2})/);
+    if (!m) return '';
+    var h = +m[2];
+    if (m[1] === '오후' && h < 12) h += 12;
+    if (m[1] === '오전' && h === 12) h = 0;
+    return (h > 23 || +m[3] > 59) ? '' : pad(h) + ':' + m[3];
+  }
+  function timeKo(t) { var h = +t.slice(0, 2); return (h < 12 ? '오전 ' : '오후 ') + ((h % 12) || 12) + ':' + t.slice(3); }
+  function timeRange(d) { var a = timeVal(d['시간']), b = timeVal(d['끝시간']); return a ? timeKo(a) + (b ? ' ~ ' + timeKo(b) : '') : ''; }
+  // 방문자가 자기 구글 캘린더에 일정을 담는 주소
+  function gcalUrl(it) {
+    var d = it.d, a = timeVal(d['시간']), b = timeVal(d['끝시간']), day = function (x) { return fmtDate(x).replace(/-/g, ''); }, dates;
+    if (a) {
+      var from = new Date(it.dt.getTime()), to;
+      from.setHours(+a.slice(0, 2), +a.slice(3));
+      if (b && b > a) { to = new Date(it.dt.getTime()); to.setHours(+b.slice(0, 2), +b.slice(3)); }
+      else to = new Date(from.getTime() + 3600000);
+      var stamp = function (x) { return day(x) + 'T' + pad(x.getHours()) + pad(x.getMinutes()) + '00'; };
+      dates = stamp(from) + '/' + stamp(to);
+    } else {
+      var last = parseDate(d['끝날짜']) || it.dt;
+      dates = day(it.dt) + '/' + day(new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1));
+    }
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia/Seoul&text=' + encodeURIComponent(d['이름'] || '') + '&dates=' + dates;
+  }
+
   function collectItems(list, s, mode) {
     var t = today(), showPast = (s['지난일정표시'] || '').trim() !== '' && show(s['지난일정표시']), items = [];
-    list.forEach(function (d) {
+    var span = num(s['캘린더기간'], 60);
+    list.concat(DATA.calendar || []).forEach(function (d) {
       var dt = parseDate(d['날짜']); if (!dt) return;
-      var hidden = !show(d['표시']), diff = Math.round((dt - t) / DAY);
+      var hidden = !show(d['표시']), diff = Math.round((dt - t) / DAY), end = parseDate(d['끝날짜']);
+      if (diff < 0 && end && end >= t) diff = 0;                       // 며칠 동안 이어지는 일정은 끝날 때까지 '오늘'
+      if (d.google && mode !== 'calendar' && diff > span) return;      // 구글 캘린더의 먼 일정은 정한 기간까지만
       // 달력형은 지난 일정도 달력에 남겨 둠 (숨김 처리한 일정만 제외)
       if (!ADMIN && (hidden || (mode !== 'calendar' && diff < 0 && !showPast))) return;
       items.push({ d: d, dt: dt, diff: diff, hidden: hidden });
     });
-    items.sort(function (a, b) { return a.dt - b.dt; });
+    items.sort(function (a, b) { return (a.dt - b.dt) || timeVal(a.d['시간']).localeCompare(timeVal(b.d['시간'])); });
     return items;
   }
 
@@ -516,7 +547,8 @@
     if (pi) di.appendChild(iconEl(pi.name)); else di.textContent = it.d['아이콘'] || '📌';
     box.appendChild(di);
     box.appendChild(el('span', 'dd-name', it.d['이름']));
-    box.appendChild(el('span', 'dd-date', dateText(it.dt)));
+    var tr = timeRange(it.d);
+    box.appendChild(el('span', 'dd-date', dateText(it.dt) + (tr ? ' · ' + tr : '')));
     var cnt = el('strong', 'dd-count', ddLabel(it.diff));
     if (it.diff > 0) cnt.setAttribute('data-n', it.diff);
     box.appendChild(cnt);
@@ -527,24 +559,79 @@
       if (it.hidden) li.appendChild(el('span', 'badge', '숨김'));
       else if (it.over) li.appendChild(el('span', 'badge', '개수 제한으로 숨김'));
       else if (it.diff < 0) li.appendChild(el('span', 'badge', '지난 일정'));
-      var ed = btn('✏️', 'adm-edit', function () { openDdayForm(it.d); });
-      ed.title = '수정'; ed.setAttribute('aria-label', it.d['이름'] + ' 수정');
-      li.appendChild(ed);
-    }
+      li.appendChild(ddEditBtn(it));
+    } else if (it.diff >= 0) li.appendChild(calLink(it));
     return li;
+  }
+  function ddEditBtn(it) {
+    var ed = btn('✏️', 'adm-edit', function () { openDdayForm(it.d); });
+    ed.title = '수정'; ed.setAttribute('aria-label', it.d['이름'] + ' 수정');
+    return ed;
+  }
+  function calLink(it) {
+    var a = el('a', 'dd-cal', '＋ 내 캘린더'); a.href = gcalUrl(it); a.target = '_blank'; a.rel = 'noopener';
+    a.title = '내 구글 캘린더에 추가'; a.setAttribute('aria-label', it.d['이름'] + ' 일정을 내 구글 캘린더에 추가');
+    return a;
+  }
+
+  // 목록형: 같은 날짜의 일정을 한 묶음으로
+  function ddRow(it, s) {
+    var href = safeUrl(it.d['링크']) || safeUrl(s['일정게시판링크']);
+    var li = el('li', 'dr' + (it.diff < 0 ? ' past' : '') + ((it.hidden || it.over) ? ' hid' : ''));
+    var box = el(href ? 'a' : 'div', 'dr-in'); if (href) { box.href = href; box.target = '_blank'; box.rel = 'noopener'; }
+    box.appendChild(el('span', 'dd-time', timeVal(it.d['시간']) ? timeKo(timeVal(it.d['시간'])) : '종일'));
+    var di = el('span', 'dd-ico'), pi = parseIcon(it.d['아이콘']);
+    if (pi) di.appendChild(iconEl(pi.name)); else di.textContent = it.d['아이콘'] || '📌';
+    box.appendChild(di);
+    var tx = el('span', 'dr-tx');
+    tx.appendChild(el('span', 'dd-name', it.d['이름']));
+    var sub = [], b = timeVal(it.d['끝시간']), end = parseDate(it.d['끝날짜']);
+    if (b) sub.push(timeKo(b) + '까지');
+    if (end) sub.push((end.getMonth() + 1) + '월 ' + end.getDate() + '일까지');
+    if (ADMIN && it.d.google) sub.push('구글 캘린더 일정');
+    if (ADMIN && it.hidden) sub.push('숨김');
+    if (ADMIN && it.over) sub.push('개수 제한으로 숨김');
+    if (sub.length) tx.appendChild(el('small', null, sub.join(' · ')));
+    box.appendChild(tx);
+    li.appendChild(box);
+    if (ADMIN) li.appendChild(ddEditBtn(it));
+    else if (it.diff >= 0) li.appendChild(calLink(it));
+    return li;
+  }
+  function ddGroups(host, items, s) {
+    var key = '', inner = null, now = today(), n = 0;
+    items.forEach(function (it) {
+      var k = fmtDate(it.dt);
+      if (k !== key) {
+        key = k;
+        var g = el('li', 'dg' + (it.diff === 0 ? ' today' : '') + (it.diff < 0 ? ' past' : ''));
+        var h = el('div', 'dg-date');
+        h.appendChild(el('strong', null, String(it.dt.getDate())));
+        h.appendChild(el('span', 'dd-date', (it.dt.getFullYear() !== now.getFullYear() ? it.dt.getFullYear() + '년 ' : '') + (it.dt.getMonth() + 1) + '월 ' + '일월화수목금토'[it.dt.getDay()] + '요일'));
+        h.appendChild(el('em', null, ddLabel(it.diff)));
+        g.appendChild(h);
+        inner = el('ul', 'dg-list'); g.appendChild(inner); host.appendChild(g);
+        reveal(g, 'dg:' + k, n++);
+      }
+      inner.appendChild(ddRow(it, s));
+    });
   }
 
   function renderDday(list, s) {
     LASTDD = { list: list, s: s };
     var mode = ddMode(s), items = collectItems(list, s, mode), max = parseInt(s['일정최대개수'], 10) || 0;
     var ul = $('ddayList'), cal = $('ddayCal');
-    ul.textContent = ''; ul.className = 'dday-list' + (mode === 'list' ? ' is-list' : '');
+    ul.textContent = ''; ul.className = mode === 'list' ? 'dg-wrap' : 'dday-list';
     $('ddaySec').hidden = items.length === 0 && !ADMIN;
+    var note = $('gcalMsg'); if (note) note.remove();
+    if (ADMIN && DATA.calendarError) { note = el('p', 'mf-note', '⚠️ ' + DATA.calendarError); note.id = 'gcalMsg'; ul.insertAdjacentElement('beforebegin', note); }
     if (cal) { cal.textContent = ''; cal.hidden = mode !== 'calendar'; }
     if (mode === 'calendar') { ul.hidden = true; renderCalendar(items, s); return; }
     ul.hidden = false;
     if (!ADMIN && max > 0) items = items.slice(0, max);
-    items.forEach(function (it, i) { it.over = ADMIN && max > 0 && i >= max; ul.appendChild(ddItem(it, s, i)); });
+    items.forEach(function (it, i) { it.over = ADMIN && max > 0 && i >= max; });
+    if (mode === 'list') ddGroups(ul, items, s);
+    else items.forEach(function (it, i) { ul.appendChild(ddItem(it, s, i)); });
   }
 
   function renderCalendar(items, s) {
@@ -583,7 +670,7 @@
           if (!ADMIN && href) { c.href = href; c.target = '_blank'; c.rel = 'noopener'; }
           if (it.diff < 0) c.classList.add('past');
           if (it.hidden) c.classList.add('hid');
-          c.title = it.d['이름']; box.appendChild(c);
+          c.title = (timeRange(it.d) ? timeRange(it.d) + ' ' : '') + it.d['이름']; box.appendChild(c);
         });
         if (evs.length > 2) box.appendChild(el('span', 'cal-more', '+' + (evs.length - 2) + '개'));
         cell.appendChild(box);
@@ -611,8 +698,8 @@
     host.appendChild(sub);
     if (!shown.length) host.appendChild(el('p', 'cal-empty', '등록된 일정이 없습니다.'));
     else {
-      var ul2 = el('ul', 'dday-list is-list');
-      shown.forEach(function (it, i) { ul2.appendChild(ddItem(it, s, i)); });
+      var ul2 = el('ul', 'dg-wrap');
+      ddGroups(ul2, shown, s);
       host.appendChild(ul2);
     }
   }
@@ -776,7 +863,11 @@
         return j;
       });
   }
-  function applyData(j) { if (j.data) { DATA = j.data; writeCache(DATA); render(); } return j; }
+  function applyData(j) {
+    if (j.data) { DATA = j.data; writeCache(DATA); render(); }
+    if (j.warn) setTimeout(function () { toast(j.warn, 'err'); }, 150);
+    return j;
+  }
   function saveItem(sheet, item) { return call({ action: 'save', sheet: sheet, item: item }).then(applyData); }
   function deleteItem(sheet, id) { return call({ action: 'delete', sheet: sheet, id: id }).then(applyData); }
   function saveSettings(values) { return call({ action: 'setting', values: values }).then(applyData); }
@@ -848,7 +939,7 @@
     var bar = $('adminBar'), link = $('adminLink');
     link.hidden = !API || ADMIN;
     bar.hidden = !ADMIN;
-    ['bannerTools', 'ddayTools', 'appsTools'].forEach(function (id) { var t = $(id); t.textContent = ''; t.hidden = !ADMIN; });
+    ['bannerTools', 'ddayTools', 'appsTools', 'mapTools'].forEach(function (id) { var t = $(id); t.textContent = ''; t.hidden = !ADMIN; });
     $('photoTools').textContent = ''; $('photoTools').hidden = !ADMIN;
     $('logoTools').textContent = '';
     document.body.classList.toggle('is-admin', ADMIN);
@@ -867,6 +958,9 @@
     $('bannerTools').appendChild(btn('🖼 배너 관리', 'btn sm', openBannerManager));
     $('ddayTools').appendChild(btn('＋ 일정 추가', 'btn sm light', function () { openDdayForm(null); }));
     $('ddayTools').appendChild(btn('🧩 보기 방식', 'btn sm light', openDdayViewForm));
+    $('ddayTools').appendChild(btn('📆 구글 캘린더', 'btn sm light', openGcalForm));
+    $('mapTools').appendChild(btn('✏️ 제목 수정', 'btn sm ghost', function () { openTextForm('mapTitle'); }));
+    $('mapTools').appendChild(btn('📍 주소·안내 수정', 'btn sm', openMapForm));
     $('appsTools').appendChild(btn('🎨 모양 · 아이콘', 'btn sm ghost', openDecorForm));
     $('appsTools').appendChild(btn('🗂 카테고리 관리', 'btn sm ghost', openCategoryManager));
     $('photoTools').appendChild(btn('✏️ 제목 수정', 'btn sm ghost', function () { openTextForm('photoTitle'); }));
@@ -1302,7 +1396,7 @@
     var s = S(), cur = ddMode(s), picked = cur;
     var MODES = [
       ['dday', 'D-day 카드', '남은 날짜를 큰 숫자로 보여 줍니다.'],
-      ['list', '목록형', '날짜 · 이름 · D-day를 한 줄씩 차례로 보여 줍니다.'],
+      ['list', '목록형', '날짜별로 묶어서 시간 · 이름을 차례로 보여 줍니다.'],
       ['calendar', '달력형', '한 달 달력에 일정을 표시하고, 날짜를 누르면 아래에 목록이 나옵니다.']
     ];
     var w = el('div', 'mf'); w.appendChild(el('span', 'mf-l', '일정을 보여 주는 방식'));
@@ -1331,17 +1425,47 @@
     });
   }
   function openDdayForm(d, preDate) {
+    if (d && d.google) { toast('구글 캘린더에서 가져온 일정입니다. 구글 캘린더에서 수정해 주세요.'); return; }
     var isNew = !d; d = d || {};
     if (isNew && preDate) d = { '날짜': preDate };
     formModal(isNew ? '일정(D-day) 추가' : '일정(D-day) 수정', [
       { k: '이름', f: fText('일정 이름', d['이름'], { req: true, max: 40, ph: '예) 성탄 감사예배' }) },
       { k: '날짜', f: fDate('날짜', d['날짜'], { req: true }) },
+      { k: '시간', f: fText('시작 시간 (선택)', timeVal(d['시간']), { type: 'time', hint: '비워 두면 \'종일\' 일정으로 표시됩니다.' }) },
+      { k: '끝시간', f: fText('끝나는 시간 (선택)', timeVal(d['끝시간']), { type: 'time' }) },
       { k: '아이콘', f: fIcon('아이콘', d['아이콘'], { noColor: true }) },
       { k: '링크', f: fText('눌렀을 때 이동할 주소 (선택)', d['링크'], { kind: 'url', ph: 'https://...', hint: '비워 두면 [화면 설정]의 "일정 게시판 주소"로 이동합니다.' }) },
       { k: '표시', f: fCheck('화면에 보이기', isNew ? true : show(d['표시'])) }
     ], {
-      onSave: function (v) { if (d.ID) v.ID = d.ID; return saveItem('dday', v); },
+      successMsg: '',
+      validate: function (v) {
+        if (v['끝시간'] && !v['시간']) return '끝나는 시간을 넣으려면 시작 시간도 넣어 주세요.';
+        if (v['끝시간'] && v['끝시간'] <= v['시간']) return '끝나는 시간은 시작 시간보다 늦어야 합니다.';
+      },
+      onSave: function (v) {
+        if (d.ID) v.ID = d.ID;
+        return saveItem('dday', v).then(function (j) {
+          // 예전 버전의 Code.gs 는 시간을 모른 채 저장하므로 확인해서 알려 줌
+          var ok = !v['시간'] || (DATA.dday || []).some(function (x) { return x['이름'] === v['이름'] && timeVal(x['시간']) === v['시간']; });
+          return { ok: ok, warn: j.warn };
+        });
+      },
+      onDone: function (r) {
+        if (!r.ok) toast('일정은 저장되었지만 시간은 저장되지 않았습니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.', 'err');
+        else if (!r.warn) toast('저장되었습니다.');
+      },
       onDelete: d.ID ? function () { return deleteItem('dday', d.ID); } : null
+    });
+  }
+  // 구글 캘린더 연결
+  function openGcalForm() {
+    var s = S();
+    formModal('구글 캘린더 연결', [
+      { k: '구글캘린더', f: fText('캘린더 ID', s['구글캘린더'], { max: 200, ph: '예) abc123@group.calendar.google.com', hint: '구글 캘린더 → 해당 캘린더의 [설정 및 공유] → [캘린더 통합]에 있는 \'캘린더 ID\'입니다. 비우면 연결이 끊깁니다.' }) },
+      { k: '캘린더기간', f: fSelect('목록·D-day에 보여 줄 기간', String(num(s['캘린더기간'], 60)), [['30', '앞으로 30일'], ['60', '앞으로 60일'], ['90', '앞으로 90일'], ['180', '앞으로 6개월'], ['365', '앞으로 1년']]) }
+    ], {
+      note: '⚠️ 이 캘린더의 일정 제목과 시간은 홈페이지에서 누구나 볼 수 있습니다. 개인 캘린더 말고 \'교회 일정\' 전용 캘린더를 만들어 연결해 주세요. (\'비공개\'로 표시한 일정은 가져오지 않습니다)',
+      onSave: function (v) { calSel = null; return saveChecked({ '구글캘린더': v['구글캘린더'], '캘린더기간': v['캘린더기간'] }); }
     });
   }
   function openBannerForm(b, back) {
@@ -1440,6 +1564,9 @@
     { k: 'photoEyebrow', g: '최근 사진', n: '사진 영역 작은 영문 라벨', def: 'GALLERY', el: '#photoSec .eyebrow', sel: '#photoSec .eyebrow', pc: '12px', mo: '12px', hide: true },
     { k: 'photoMore', g: '최근 사진', n: "'사진첩 전체 보기' 버튼", def: '사진첩 전체 보기', el: '#photoMore', sel: '#photoMore', pc: '14px', mo: '14px' },
 
+    { k: 'mapTitle', g: '오시는 길', n: '지도 영역 큰 제목', def: '교회 오시는 길', el: '#mapSec .sec-title', sel: '#mapSec .sec-title', pc: '24px', mo: '21px' },
+    { k: 'mapEyebrow', g: '오시는 길', n: '지도 영역 작은 영문 라벨', def: 'LOCATION', el: '#mapSec .eyebrow', sel: '#mapSec .eyebrow', pc: '11px', mo: '11px', hide: true },
+
     { k: 'ddTitle', g: '교회 일정', n: '일정 큰 제목', def: '교회 일정', el: '#ddaySec .sec-title', sel: '#ddaySec .sec-title', pc: 'clamp(25px,2.5vw,32px)', mo: '25px' },
     { k: 'ddEyebrow', g: '교회 일정', n: '일정 작은 영문 라벨', def: 'SCHEDULE', el: '#ddaySec .eyebrow', sel: '#ddaySec .eyebrow', pc: '12px', mo: '12px', hide: true },
     { k: 'ddName', g: '교회 일정', n: '일정 이름', sel: '#ddaySec .dd-name', pc: '19px', mo: '17px' },
@@ -1452,12 +1579,12 @@
     { k: 'bannerSub', g: '배너', n: '배너 작은 글씨', sel: '.slide .cap span', pc: 'clamp(14px,1.4vw,18px)', mo: '14px', note: '문구는 [배너 관리]에서 바꿉니다.' },
 
     { k: 'navNews', g: '상단 메뉴', n: '메뉴 1 (컴퓨터)', def: '소식', el: '.gnb a[href="#bannerSec"]', sel: '.gnb a[href="#bannerSec"]', pc: '15.5px', mo: '15.5px' },
-    { k: 'navDday', g: '상단 메뉴', n: '메뉴 2 (컴퓨터)', def: '교회 일정', el: '.gnb a[href="#ddaySec"]', sel: '.gnb a[href="#ddaySec"]', pc: '15.5px', mo: '15.5px' },
-    { k: 'navApps', g: '상단 메뉴', n: '메뉴 3 (컴퓨터)', def: '교회 앱', el: '.gnb a[href="#appsSec"]', sel: '.gnb a[href="#appsSec"]', pc: '15.5px', mo: '15.5px' },
+    { k: 'navDday', g: '상단 메뉴', n: '메뉴 3 (컴퓨터)', def: '교회 일정', el: '.gnb a[href="#ddaySec"]', sel: '.gnb a[href="#ddaySec"]', pc: '15.5px', mo: '15.5px' },
+    { k: 'navApps', g: '상단 메뉴', n: '메뉴 2 (컴퓨터)', def: '교회 앱', el: '.gnb a[href="#appsSec"]', sel: '.gnb a[href="#appsSec"]', pc: '15.5px', mo: '15.5px' },
 
     { k: 'tabHome', g: '휴대폰 하단 메뉴', n: '하단 메뉴 1', def: '홈', el: '.tabbar [data-tab=home]>span:last-child', sel: '.tabbar [data-tab=home]>span:last-child', pc: '11.5px', mo: '11.5px' },
-    { k: 'tabDday', g: '휴대폰 하단 메뉴', n: '하단 메뉴 2', def: '일정', el: '.tabbar [data-tab=dday]>span:last-child', sel: '.tabbar [data-tab=dday]>span:last-child', pc: '11.5px', mo: '11.5px' },
-    { k: 'tabApps', g: '휴대폰 하단 메뉴', n: '하단 메뉴 3', def: '앱', el: '.tabbar [data-tab=apps]>span:last-child', sel: '.tabbar [data-tab=apps]>span:last-child', pc: '11.5px', mo: '11.5px' },
+    { k: 'tabDday', g: '휴대폰 하단 메뉴', n: '하단 메뉴 3', def: '일정', el: '.tabbar [data-tab=dday]>span:last-child', sel: '.tabbar [data-tab=dday]>span:last-child', pc: '11.5px', mo: '11.5px' },
+    { k: 'tabApps', g: '휴대폰 하단 메뉴', n: '하단 메뉴 2', def: '앱', el: '.tabbar [data-tab=apps]>span:last-child', sel: '.tabbar [data-tab=apps]>span:last-child', pc: '11.5px', mo: '11.5px' },
     { k: 'tabMember', g: '휴대폰 하단 메뉴', n: '하단 메뉴 4 (로그인 전)', def: '교인', sel: '#tabMemberLabel', pc: '11.5px', mo: '11.5px' },
 
     { k: 'footText', g: '맨 아래', n: '맨 아래 문구', sel: '#footText', pc: '14px', mo: '14px', note: '문구는 [화면 설정]의 "맨 아래 문구"에서 바꿉니다.' }
@@ -1635,12 +1762,11 @@
 
   // 지금 보고 있는 구역을 상단 메뉴와 하단 메뉴에 표시
   (function spy() {
-    var ids = ['bannerSec', 'ddaySec', 'appsSec'], tick = false;
+    var ids = ['bannerSec', 'appsSec', 'ddaySec', 'photoSec', 'mapSec'], tick = false;
     function on() {
       tick = false;
       var line = Math.min(window.innerHeight * 0.4, 360), cur = '';
       ids.forEach(function (id) { var n = $(id); if (n && !n.hidden && n.getBoundingClientRect().top <= line) cur = id; });
-      if (window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 4 && window.pageYOffset > 0) cur = 'appsSec';
       document.querySelectorAll('.gnb a').forEach(function (a) { a.classList.toggle('cur', a.getAttribute('href') === '#' + cur); });
       var tab = cur === 'ddaySec' ? 'dday' : cur === 'appsSec' ? 'apps' : 'home';
       document.querySelectorAll('.tabbar [data-tab]').forEach(function (a) { a.classList.toggle('cur', a.getAttribute('data-tab') === tab); });
@@ -2106,7 +2232,7 @@
     return v.replace(/\/?$/, '/');
   }
   function renderPhotos(s) {
-    var base = photoBase(s['사진첩주소']), n = Math.min(12, Math.max(4, num(s['사진개수'], 8)));
+    var base = photoBase(s['사진첩주소']), n = Math.min(12, Math.max(4, num(s['사진개수'], 12)));
     if (base !== PHOTO.base || n !== PHOTO.n || Date.now() - PHOTO.at > 300000) {
       var same = base === PHOTO.base;
       PHOTO = { base: base, n: n, list: same ? PHOTO.list : null, error: false, at: Date.now() };
@@ -2136,21 +2262,87 @@
     else if (PHOTO.list && !list.length) note = '사진첩에 아직 사진이 없습니다.';
     else if (!PHOTO.list) note = '사진을 불러오는 중…';
     msg.textContent = note; msg.hidden = !note || !ADMIN;
-    list.forEach(function (p) {
-      var a = el('a', 'photo'); a.href = PHOTO.base + (p.album ? '?album=' + p.album : ''); a.target = '_blank'; a.rel = 'noopener';
+    list.forEach(function (p, i) {
+      var a = el('a', 'photo'); a.style.setProperty('--i', i); a.draggable = false; a.href = PHOTO.base + (p.album ? '?album=' + p.album : ''); a.target = '_blank'; a.rel = 'noopener';
       var label = p.caption || p.title || '교회 사진';
-      var im = el('img'); im.alt = label; im.loading = 'lazy'; im.src = PHOTO.base + p.thumb;
-      im.onerror = function () { a.remove(); };
+      var im = el('img'); im.draggable = false; im.alt = label; im.loading = 'lazy'; im.src = PHOTO.base + p.thumb;
+      im.onerror = function () { a.remove(); photoNav(); };
       a.appendChild(im);
       if (p.title) a.appendChild(el('span', null, p.title));
       box.appendChild(a);
+    });
+    box.scrollLeft = 0;
+    photoNav();
+  }
+  function photoNav() {
+    var box = $('photoList'), max = box.scrollWidth - box.clientWidth;
+    $('photoPrev').hidden = $('photoNext').hidden = max <= 4;
+    $('photoPrev').disabled = box.scrollLeft <= 4;
+    $('photoNext').disabled = box.scrollLeft >= max - 4;
+  }
+  (function photoSlide() {
+    var box = $('photoList');
+    function page(dir) { box.scrollBy({ left: dir * (box.clientWidth + (parseFloat(getComputedStyle(box).columnGap) || 0)), behavior: MOTION ? 'smooth' : 'auto' }); }
+    $('photoPrev').addEventListener('click', function () { page(-1); });
+    $('photoNext').addEventListener('click', function () { page(1); });
+    box.addEventListener('scroll', photoNav, { passive: true });
+    window.addEventListener('resize', photoNav);
+    // 컴퓨터에서는 마우스로 끌어서도 넘김 (스마트폰은 손가락으로 밀면 됨)
+    var x0 = null, moved = 0;
+    box.addEventListener('pointerdown', function (e) { moved = 0; if (e.pointerType === 'mouse' && e.button === 0) x0 = e.clientX; });
+    window.addEventListener('pointermove', function (e) { if (x0 !== null) moved = e.clientX - x0; });
+    window.addEventListener('pointerup', function () { if (x0 === null) return; x0 = null; if (Math.abs(moved) > 40) page(moved < 0 ? 1 : -1); });
+    box.addEventListener('click', function (e) { if (Math.abs(moved) > 8) { e.preventDefault(); moved = 0; } }, true);
+  })();
+
+  /* ================= 교회 오시는 길 ================= */
+  function renderMap(s) {
+    var addr = (s['교회주소'] || '').trim(), guide = (s['오시는길안내'] || '').trim(), tel = (s['교회전화'] || '').trim();
+    $('mapSec').hidden = !addr && !ADMIN;
+    $('mapBox').hidden = !addr;
+    $('mapMsg').hidden = !!addr || !ADMIN;
+    $('mapMsg').textContent = '[주소·안내 수정]에서 교회 주소를 넣으면 지도가 여기에 보입니다.';
+    var frame = $('mapFrame'), info = $('mapInfo'), q = encodeURIComponent(addr);
+    info.textContent = '';
+    if (!addr) { frame.textContent = ''; frame.removeAttribute('data-q'); return; }
+    if (frame.getAttribute('data-q') !== addr) {   // 주소가 바뀔 때만 지도를 새로 부름
+      frame.setAttribute('data-q', addr); frame.textContent = '';
+      var f = el('iframe'); f.title = '교회 위치 지도'; f.loading = 'lazy';
+      f.src = 'https://maps.google.com/maps?q=' + q + '&z=16&hl=ko&output=embed';
+      frame.appendChild(f);
+    }
+    info.appendChild(el('strong', 'map-name', s['교회명'] || '한빛은혜교회'));
+    info.appendChild(el('p', 'map-addr', addr));
+    if (/^[0-9+\-() ]{7,20}$/.test(tel)) { var a = el('a', 'map-tel', '☎ ' + tel); a.href = 'tel:' + tel.replace(/[^0-9+]/g, ''); info.appendChild(a); }
+    if (guide) info.appendChild(el('p', 'map-guide', guide));
+    var links = el('div', 'map-links');
+    [['네이버 지도', 'https://map.naver.com/p/search/' + q], ['카카오맵', 'https://map.kakao.com/?q=' + q], ['구글 지도', 'https://www.google.com/maps/search/?api=1&query=' + q]].forEach(function (l) {
+      var x = el('a', 'btn sm ghost', l[0]); x.href = l[1]; x.target = '_blank'; x.rel = 'noopener'; links.appendChild(x);
+    });
+    links.appendChild(btn('주소 복사', 'btn sm ghost', function () {
+      (navigator.clipboard ? navigator.clipboard.writeText(addr) : Promise.reject()).then(function () { toast('주소를 복사했습니다.'); })
+        .catch(function () { toast('복사하지 못했습니다. 주소를 길게 눌러 복사해 주세요.', 'err'); });
+    }));
+    info.appendChild(links);
+  }
+  function openMapForm() {
+    var s = S();
+    var w = el('label', 'mf'); w.appendChild(el('span', 'mf-l', '오시는 길 안내 (선택)'));
+    var ta = el('textarea'); ta.rows = 4; ta.maxLength = 500; ta.value = s['오시는길안내'] || ''; ta.placeholder = '예) 지하철 ○호선 ○○역 3번 출구에서 걸어서 5분\n교회 지하 주차장을 이용하실 수 있습니다.';
+    w.appendChild(ta);
+    formModal('교회 오시는 길', [
+      { k: '교회주소', f: fText('교회 주소', s['교회주소'], { max: 150, ph: '예) 서울특별시 ○○구 ○○로 12', hint: '도로명 주소를 정확히 적으면 지도에 그 위치가 표시됩니다.' }) },
+      { k: '교회전화', f: fText('교회 전화번호 (선택)', s['교회전화'], { max: 20, ph: '예) 02-123-4567' }) },
+      { k: '오시는길안내', f: { node: w, get: function () { return ta.value.trim().replace(/\r/g, ''); } } }
+    ], {
+      onSave: function (v) { return saveChecked(v); }
     });
   }
   function openPhotoForm() {
     var s = S();
     formModal('사진첩 연결', [
       { k: '사진첩주소', f: fText('교회 사진첩 주소', s['사진첩주소'], { kind: 'url', ph: 'https://우리교회.synology.me/hanbit-photo/', hint: '휴대폰에서 사진첩을 열 때 쓰는 https:// 주소입니다. 비우면 사진 영역이 사라집니다.' }) },
-      { k: '사진개수', f: fSelect('보여 줄 사진 수', String(num(s['사진개수'], 8)), [['4', '4장'], ['6', '6장'], ['8', '8장'], ['12', '12장']]) }
+      { k: '사진개수', f: fSelect('보여 줄 사진 수', String(num(s['사진개수'], 12)), [['4', '4장'], ['6', '6장'], ['8', '8장'], ['12', '12장']]) }
     ], {
       note: 'NAS의 사진첩 폴더에 새 api.php 파일을 한 번 올려야 사진이 보입니다.',
       onSave: function (v) { PHOTO.at = 0; return saveChecked({ '사진첩주소': v['사진첩주소'], '사진개수': v['사진개수'] }); }

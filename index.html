@@ -23,7 +23,7 @@ var l=matchMedia('(prefers-color-scheme: light)');var h=new Date().getHours();
 d=q.matches?true:(l.matches?false:(h>=18||h<6));}
 document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();
 </script>
-<link rel="stylesheet" href="style.css?v=20261204b">
+<link rel="stylesheet" href="style.css?v=20261211a">
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -38,8 +38,8 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}
     <nav class="gnb" aria-label="주메뉴">
       <div class="gnb-in">
         <a href="#bannerSec">소식</a>
-        <a href="#ddaySec">교회 일정</a>
         <a href="#appsSec">교회 앱</a>
+        <a href="#ddaySec">교회 일정</a>
       </div>
     </nav>
     <div class="top-r">
@@ -71,17 +71,6 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}
     </div>
   </section>
 
-  <!-- 교회 일정(D-day): 짙은 남색 띠 -->
-  <section class="dday-band" id="ddaySec" aria-label="교회 일정 D-day" hidden>
-    <div class="wrap">
-      <div class="sec-head">
-        <div class="sec-ttl"><span class="eyebrow">SCHEDULE</span><h2 class="sec-title">교회 일정</h2></div>
-        <div class="sec-tools" id="ddayTools" hidden></div>
-      </div>
-      <ul class="dday-list" id="ddayList"></ul>
-    </div>
-  </section>
-
   <!-- 교회 앱 모음: 원형 아이콘 -->
   <section class="apps-sec wrap" id="appsSec" aria-label="교회 앱 모음">
     <div class="sec-head">
@@ -95,6 +84,17 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}
     <p class="empty" id="appsEmpty" hidden>표시할 앱이 없습니다.</p>
   </section>
 
+  <!-- 교회 일정(D-day): 교회 앱 아래 -->
+  <section class="dday-band" id="ddaySec" aria-label="교회 일정 D-day" hidden>
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-ttl"><span class="eyebrow">SCHEDULE</span><h2 class="sec-title">교회 일정</h2></div>
+        <div class="sec-tools" id="ddayTools" hidden></div>
+      </div>
+      <ul class="dday-list" id="ddayList"></ul>
+    </div>
+  </section>
+
   <!-- 최근 교회 사진: 누르면 사진첩으로 이동 -->
   <section class="photo-sec wrap" id="photoSec" aria-label="최근 교회 사진" hidden>
     <div class="sec-head">
@@ -102,8 +102,25 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}
       <div class="sec-tools" id="photoTools" hidden></div>
     </div>
     <p class="empty" id="photoMsg" hidden></p>
-    <div class="photo-grid" id="photoList"></div>
+    <div class="photo-car">
+      <button type="button" class="photo-nav prev" id="photoPrev" aria-label="이전 사진" hidden>‹</button>
+      <div class="photo-rail" id="photoList"></div>
+      <button type="button" class="photo-nav next" id="photoNext" aria-label="다음 사진" hidden>›</button>
+    </div>
     <p class="photo-foot"><a class="btn ghost" id="photoMore" target="_blank" rel="noopener" hidden>사진첩 전체 보기</a></p>
+  </section>
+
+  <!-- 교회 오시는 길: 지도 -->
+  <section class="map-sec wrap" id="mapSec" aria-label="교회 오시는 길" hidden>
+    <div class="sec-head">
+      <div class="sec-ttl"><span class="eyebrow">LOCATION</span><h2 class="sec-title">교회 오시는 길</h2></div>
+      <div class="sec-tools" id="mapTools" hidden></div>
+    </div>
+    <p class="empty" id="mapMsg" hidden></p>
+    <div class="map-box" id="mapBox" hidden>
+      <div class="map-frame" id="mapFrame"></div>
+      <div class="map-info" id="mapInfo"></div>
+    </div>
   </section>
 </main>
 
@@ -123,16 +140,16 @@ document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}
 <!-- 모바일 하단 탭바 -->
 <nav class="tabbar" aria-label="하단 메뉴">
   <a href="#main" data-tab="home"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 11.5 12 4l8 7.5V20H4z"/><path class="a" d="M10 20v-5h4v5"/></svg></span><span>홈</span></a>
-  <a href="#ddaySec" data-tab="dday"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/><path class="a" d="M8 14h3"/></svg></span><span>일정</span></a>
   <a href="#appsSec" data-tab="apps"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="4" width="7" height="7"/><rect class="a" x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg></span><span>앱</span></a>
+  <a href="#ddaySec" data-tab="dday"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/><path class="a" d="M8 14h3"/></svg></span><span>일정</span></a>
   <button type="button" id="tabMember" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="4"/><path class="a" d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></span><span id="tabMemberLabel">교인</span></button>
 </nav>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <!-- 파일 주소 끝의 ?v=... 는 '버전 표시'입니다. 카카오톡 같은 앱 안 브라우저가 예전 파일을 기억하지 않도록 업데이트할 때마다 바뀝니다. -->
-<script src="config.js?v=20261204b"></script>
-<script src="data-sample.js?v=20261204b"></script>
-<script src="app.js?v=20261204b"></script>
+<script src="config.js?v=20261211a"></script>
+<script src="data-sample.js?v=20261211a"></script>
+<script src="app.js?v=20261211a"></script>
 </body>
 </html>
