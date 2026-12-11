@@ -198,7 +198,7 @@
   // 강하게(3) + 마우스: 카드가 마우스를 따라 살짝 기울어짐
   function untilt() { if (TILT) { TILT.style.transform = ''; TILT.style.zIndex = ''; TILT = null; } }
   document.addEventListener('pointermove', function (e) {
-    if (FX < 3 || !IS_PC || e.pointerType !== 'mouse' || document.body.classList.contains('modal-open')) { untilt(); return; }
+    if (FX < 3 || !IS_PC || e.pointerType !== 'mouse' || document.body.classList.contains('modal-open') || document.body.classList.contains('editing')) { untilt(); return; }
     var c = e.target.closest ? e.target.closest('.app:not(.pv), .dd-in') : null;
     if (!c) { untilt(); return; }
     if (TILT && TILT !== c) untilt();

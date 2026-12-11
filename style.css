@@ -1425,3 +1425,9 @@ body.is-admin:not(.editing) #appsSec .sec-head{display:none}
 .group-title .btn.sm{white-space:nowrap}
 @media (max-width:640px){.is-admin.editing .group-title{flex-wrap:wrap;row-gap:8px}.is-admin.editing .group-title .mv{flex:0 0 100%;display:flex;gap:6px}}
 .is-admin.editing #apps .group.shape-photo .app{padding-top:46px;aspect-ratio:245/180}
+
+/* 수정 단추는 움직임 세기·앱 모양과 상관없이 항상 맨 위에 */
+.cell-tools,.cell>.badge,.dd .adm-edit,.dr .adm-edit{z-index:5}
+#apps .group.shape-photo .app{isolation:isolate}
+/* 항목 편집 중에는 카드가 움직이지 않음 (누르기 쉽게) */
+body.editing .app:hover,body.editing .dd-in:hover,body.editing .app:hover .app-ico,body.editing #apps .app:hover .app-photo{transform:none!important}
