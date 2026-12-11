@@ -433,6 +433,7 @@
   function renderBanners(list, s) {
     var items = visibleBanners(list);
     var track = $('track'); track.textContent = ''; $('dots').textContent = '';
+    $('banner').style.removeProperty('--bar');
     slideN = items.length;
     $('bannerSec').hidden = slideN === 0 && !ADMIN;
     sec = Math.max(2, num(s['배너전환초'], 5));
@@ -441,7 +442,7 @@
       if (ADMIN) {
         var ph = el('div', 'slide plain'), cap = el('div', 'cap'), cin = el('div', 'wrap cap-in');
         cin.appendChild(el('strong', null, '지금 보이는 배너가 없습니다'));
-        cin.appendChild(el('span', null, '위의 [배너 관리]에서 새 배너를 추가해 보세요'));
+        cin.appendChild(el('span', null, '[⚙️ 관리 메뉴] → [배너 관리]에서 새 배너를 추가해 보세요'));
         cap.appendChild(cin); ph.appendChild(cap); track.appendChild(ph);
       }
       $('prev').hidden = $('next').hidden = $('dots').hidden = true;
@@ -457,6 +458,9 @@
       if (im) {
         var img = el('img', 'slide-img'); img.alt = b['제목'] || ''; img.loading = i ? 'lazy' : 'eager'; img.src = im;
         img.onerror = function () { img.remove(); s2.classList.add('plain'); };
+        if (!i) img.onload = function () {   // 첫 배너 사진의 가로·세로 비율에 맞춰 배너 높이를 정함
+          if (img.naturalHeight) $('banner').style.setProperty('--bar', Math.min(4, Math.max(1.5, img.naturalWidth / img.naturalHeight)).toFixed(3));
+        };
         s2.appendChild(img);
       } else s2.classList.add('plain');
       if (b['제목'] || b['부제']) {
@@ -682,6 +686,9 @@
       var on = b.getAttribute('data-cat') === cat; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
     });
     var box = $('apps'); box.textContent = ''; box.classList.remove('skel-grid');
+    var st0 = S(), rowMode = (st0['앱배열'] || '') === 'row', tile = (st0['앱모양'] || '') === 'photo';
+    var en = (st0['앱영문제목'] || '').trim(), ko = (st0['앱한글제목'] || '').trim();
+    $('appsTtl').hidden = !en && !ko; $('appsTtlEn').textContent = en; $('appsTtlKo').textContent = ko;
     var groups = {}, order = [];
     APPS.forEach(function (a) {
       if (cat !== '전체' && a._cat !== cat) return;
@@ -691,13 +698,18 @@
     });
     if (ADMIN && !q) ALLCATS.forEach(function (c) { if (!groups[c] && (cat === '전체' || cat === c)) { groups[c] = []; order.push(c); } });
     $('appsEmpty').hidden = order.length > 0;
-    $('appsEmpty').textContent = ADMIN ? '아직 앱이 없습니다. 위의 [앱 추가]를 눌러 보세요.' : txt('appsEmpty');
-    var canMove = ADMIN && !q;
+    $('appsEmpty').textContent = ADMIN ? '아직 앱이 없습니다. [⚙️ 관리 메뉴] → [앱 추가]를 눌러 보세요.' : txt('appsEmpty');
+    var canMove = ADMIN && !q && !rowMode;
+    if (rowMode && order.length) {   // 한 줄 배열: 분류 제목 없이 모두 한 줄에
+      var all = [];
+      order.forEach(function (c) { all = all.concat(groups[c]); });
+      groups = { '': all }; order = [''];
+    }
     order.forEach(function (c) {
       var sec2 = el('section', 'group');
-      styleBox(sec2, catInfo(c));
+      if (!rowMode) styleBox(sec2, catInfo(c));
       var title = el('h3', 'group-title'); title.appendChild(el('span', null, c));
-      if (ADMIN) {
+      if (ADMIN && !rowMode) {
         var mv = el('span', 'mv');
         if (canMove && cat === '전체' && CATS.indexOf(c) >= 0) {
           var up = btn('▲', 'adm-mini', function () { moveCategory(c, -1); }); up.title = '카테고리를 위로';
@@ -709,12 +721,11 @@
         ce.setAttribute('aria-label', c + ' 카테고리 수정');
         mv.appendChild(ce); title.appendChild(mv);
       }
-      reveal(title, 'gt:' + c, 0);
-      sec2.appendChild(title);
+      if (!rowMode) { reveal(title, 'gt:' + c, 0); sec2.appendChild(title); }
       var grid = el('div', 'grid');
       groups[c].forEach(function (a, idx) {
         var cell = el('div', 'cell' + (!show(a['표시']) ? ' hid' : ''));
-        reveal(cell, 'app:' + (a.ID || a['이름']), idx % 3);
+        if (!rowMode) reveal(cell, 'app:' + (a.ID || a['이름']), idx % 3);
         var kind = appKind(a), href = appUrl(a), locked = isLocked(a), vis = (a['공개범위'] || '').trim();
         var card = el('a', 'app'); if (href) card.href = href;
         styleCard(card, a);
@@ -730,6 +741,15 @@
         }
         var ic = el('span', 'app-ico');
         fillIcon(ic, a['아이콘'] || '', a['이름']);
+        if (tile) {   // 사진 타일: 실사 사진을 바탕에 깔고, 사진이 없으면 아이콘 색의 바탕
+          card.classList.add((ic.className.match(/\bc-[a-z]+/) || ['c-navy'])[0]);
+          var back = imgUrl(a['배경이미지']);
+          if (back) {
+            var bi = el('img', 'app-photo'); bi.alt = ''; bi.loading = 'lazy'; bi.src = back;
+            bi.onerror = function () { this.remove(); };
+            card.appendChild(bi);
+          }
+        }
         card.appendChild(ic);
         var tx = el('span', 'app-tx');
         tx.appendChild(el('strong', null, a['이름']));
@@ -753,11 +773,28 @@
         }
         grid.appendChild(cell);
       });
-      sec2.appendChild(grid);
-      if (!groups[c].length) sec2.appendChild(btn('＋ 이 카테고리에 앱 추가', 'btn sm ghost cat-empty', function () { openAppForm(null, c); }));
+      if (rowMode) sec2.appendChild(rowSlider(grid)); else sec2.appendChild(grid);
+      if (!rowMode && !groups[c].length) sec2.appendChild(btn('＋ 이 카테고리에 앱 추가', 'btn sm ghost cat-empty', function () { openAppForm(null, c); }));
       box.appendChild(sec2);
     });
+    box.querySelectorAll('.row-rail').forEach(function (r) { r.dispatchEvent(new Event('scroll')); });
   }
+  // 한 줄 배열: 좌우 단추와 밀어 넘기기
+  function rowSlider(rail) {
+    rail.classList.add('row-rail');
+    var wrap = el('div', 'row-wrap');
+    function page(dir) { rail.scrollBy({ left: dir * (rail.clientWidth + 16), behavior: MOTION ? 'smooth' : 'auto' }); }
+    var pv = btn('‹', 'row-nav prev', function () { page(-1); }), nx = btn('›', 'row-nav next', function () { page(1); });
+    pv.setAttribute('aria-label', '이전'); nx.setAttribute('aria-label', '다음');
+    rail.addEventListener('scroll', function () {
+      var max = rail.scrollWidth - rail.clientWidth;
+      pv.hidden = nx.hidden = max <= 4;
+      pv.disabled = rail.scrollLeft <= 4; nx.disabled = rail.scrollLeft >= max - 4;
+    }, { passive: true });
+    wrap.appendChild(pv); wrap.appendChild(rail); wrap.appendChild(nx);
+    return wrap;
+  }
+  window.addEventListener('resize', function () { document.querySelectorAll('.row-rail').forEach(function (r) { r.dispatchEvent(new Event('scroll')); }); });
   // 카테고리를 바꾸거나 검색할 때 목록이 부드럽게 바뀌는 효과
   function swap() { var a = $('apps'); a.classList.remove('swap'); void a.offsetWidth; a.classList.add('swap'); }
   $('search').addEventListener('input', function () { renderApps(); swap(); });
@@ -853,39 +890,45 @@
     setTimeout(function () { inp.focus(); }, 30);
   }
 
+  var EDITING = false;   // 항목마다 붙는 연필·화살표는 '항목 편집'을 켰을 때만 보임
   function renderAdminChrome() {
     var bar = $('adminBar'), link = $('adminLink');
     link.hidden = !API || ADMIN;
     bar.hidden = !ADMIN;
-    ['bannerTools', 'ddayTools', 'appsTools', 'mapTools', 'mottoTools'].forEach(function (id) { var t = $(id); t.textContent = ''; t.hidden = !ADMIN; });
-    $('photoTools').textContent = ''; $('photoTools').hidden = !ADMIN;
-    $('logoTools').textContent = '';
+    ['bannerTools', 'ddayTools', 'appsTools', 'mapTools', 'mottoTools', 'photoTools', 'logoTools'].forEach(function (id) { var t = $(id); t.textContent = ''; t.hidden = true; });
     document.body.classList.toggle('is-admin', ADMIN);
-    if (!ADMIN) return;
+    document.body.classList.toggle('editing', ADMIN && EDITING);
+    if (!ADMIN) { EDITING = false; return; }
     bar.textContent = '';
     var in2 = el('div', 'wrap adminbar-in');
-    in2.appendChild(el('span', 'adminbar-t', '🔧 관리자 모드 — ✏️ 를 눌러 수정하고, ▲▼ 로 순서를 바꾸세요'));
+    in2.appendChild(el('span', 'adminbar-t', EDITING ? '✏️ 항목 편집 중 — 연필은 수정, ▲▼ 는 순서' : '🔧 관리자 모드'));
     var r = el('span', 'adminbar-r');
-    r.appendChild(btn('👥 교인 관리' + (PENDING ? ' (' + PENDING + ')' : ''), 'btn sm light', openMemberManager));
-    r.appendChild(btn('✏️ 글자 설정', 'btn sm light', function () { openTextForm(); }));
-    r.appendChild(btn('⚙️ 화면 설정', 'btn sm light', openSettingsForm));
+    r.appendChild(btn('⚙️ 관리 메뉴' + (PENDING ? ' (' + PENDING + ')' : ''), 'btn sm light', openAdminMenu));
+    var ed = btn(EDITING ? '✔ 편집 끝내기' : '✏️ 항목 편집', 'btn sm ' + (EDITING ? 'light' : 'ghost-w'), function () { EDITING = !EDITING; renderAdminChrome(); });
+    ed.setAttribute('aria-pressed', String(EDITING)); r.appendChild(ed);
     r.appendChild(btn('로그아웃', 'btn sm ghost-w', function () { logout(); }));
     in2.appendChild(r); bar.appendChild(in2);
-    var lt = $('logoTools'); lt.textContent = '';
-    lt.appendChild(btn('🖼 로고', 'btn sm ghost', openLogoForm));
-    $('bannerTools').appendChild(btn('🖼 배너 관리', 'btn sm', openBannerManager));
-    $('mottoTools').appendChild(btn('✏️ 표어 수정', 'btn sm ghost', openMottoForm));
-    $('ddayTools').appendChild(btn('＋ 일정 추가', 'btn sm light', function () { openDdayForm(null); }));
-    $('ddayTools').appendChild(btn('📆 구글 캘린더', 'btn sm light', openGcalForm));
-    $('mapTools').appendChild(btn('✏️ 제목 수정', 'btn sm ghost', function () { openTextForm('mapTitle'); }));
-    $('mapTools').appendChild(btn('📍 주소·안내 수정', 'btn sm', openMapForm));
-    $('appsTools').appendChild(btn('🎨 모양 · 아이콘', 'btn sm ghost', openDecorForm));
-    $('appsTools').appendChild(btn('🗂 카테고리 관리', 'btn sm ghost', openCategoryManager));
-    $('photoTools').appendChild(btn('✏️ 제목 수정', 'btn sm ghost', function () { openTextForm('photoTitle'); }));
-    $('photoTools').appendChild(btn('📷 사진첩 연결', 'btn sm', openPhotoForm));
-    $('appsTools').appendChild(btn('＋ 앱 추가', 'btn sm', function () { openAppForm(null); }));
-    $('ddayTools').insertBefore(btn('✏️ 제목 수정', 'btn sm ghost-w', function () { openTextForm('ddTitle'); }), $('ddayTools').firstChild);
     layoutVars();
+  }
+  // 모든 설정을 한곳에서
+  function openAdminMenu() {
+    var groups = [
+      ['홈 화면', [['⚙️', '화면 설정', openSettingsForm], ['✏️', '글자 설정', function () { openTextForm(); }], ['🖼', '로고', openLogoForm], ['🖼', '배너 관리', openBannerManager], ['✏️', '교회 표어', openMottoForm]]],
+      ['교회 앱', [['＋', '앱 추가', function () { openAppForm(null); }], ['🎨', '앱 모양 · 배열', openDecorForm], ['🗂', '카테고리 관리', openCategoryManager]]],
+      ['교회 일정', [['＋', '일정 추가', function () { openDdayForm(null); }], ['📆', '구글 캘린더', openGcalForm]]],
+      ['사진 · 지도', [['📷', '사진첩 연결', openPhotoForm], ['📍', '오시는 길', openMapForm]]],
+      ['교인', [['👥', '교인 관리' + (PENDING ? ' (' + PENDING + ')' : ''), openMemberManager]]]
+    ];
+    var body = el('div', 'amenu');
+    groups.forEach(function (g) {
+      body.appendChild(el('h4', null, g[0]));
+      var grid = el('div', 'amenu-grid');
+      g[1].forEach(function (it) {
+        grid.appendChild(btn(it[0] + ' ' + it[1], 'amenu-b', function () { closeModal(); it[2](); }));
+      });
+      body.appendChild(grid);
+    });
+    openModal('관리 메뉴', body, [btn('닫기', 'btn ghost', closeModal)], true);
   }
   // 머리글(+관리자 띠) 높이를 CSS가 알 수 있게 알려줍니다 (고정 메뉴가 서로 겹치지 않게)
   function layoutVars() {
@@ -1256,6 +1299,7 @@
         ['member-hidden', '교인만 (비회원에게는 아예 보이지 않음)']
       ], '교인 전용으로 하면 비회원에게는 링크·파일 주소가 서버에서 아예 전송되지 않습니다.') },
       { k: '아이콘', f: fIcon('아이콘', a['아이콘'], { upload: true }) },
+      { k: '배경이미지', f: fImage('타일 실사 사진 (선택 · 앱 모양이 [사진 타일]일 때)', a['배경이미지'], { max: 900, hint: '가로로 긴 사진(예: 600×370)이 잘 맞습니다. 직접 찍었거나 사용 허락을 받은 사진을 올려 주세요.' }) },
       { k: '__style', f: fStyle(a) },
       { k: '표시', f: fCheck('화면에 보이기 (끄면 숨겨집니다)', isNew ? true : show(a['표시'])) },
       { k: '새창', f: fCheck('새 창(탭)에서 열기', isNew ? true : show(a['새창'] || 'Y')) }
@@ -1279,6 +1323,8 @@
         v['배경색'] = st.bg; v['투명도'] = st.op; v['글자색'] = st.tc;
         if (a.ID) v.ID = a.ID;
         return saveItem('apps', v).then(function () {
+          if (v['배경이미지'] && !(DATA.apps || []).some(function (x) { return x['배경이미지'] === v['배경이미지']; }))
+            setTimeout(function () { toast('사진은 저장되지 않았습니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.', 'err'); }, 200);
           if (!st.applyCat) return;
           var ids = (DATA.apps || []).filter(function (x) { return (x['카테고리'] || '기타') === v['카테고리'] && x.ID; })
             .map(function (x) { return x.ID; });
@@ -1964,7 +2010,8 @@
     ['car', '주차'], ['star', '추천'], ['flag', '선교'], ['building', '시설'], ['lock', '비공개'], ['shield', '안전'], ['chart', '현황'], ['file', '문서'], ['clip', '첨부'], ['gear', '설정']
   ];
   var ICON_COLORS = [['blue', '파랑'], ['sky', '하늘'], ['teal', '청록'], ['green', '초록'], ['amber', '노랑'], ['orange', '주황'], ['rose', '분홍'], ['purple', '보라'], ['slate', '회색'], ['navy', '남색']];
-  var APPSHAPES = [['card', '카드', '흰 상자 안에 아이콘과 이름'], ['round', '아이콘만', '상자 없이 아이콘과 이름'], ['list', '가로 목록', '왼쪽 아이콘, 오른쪽 설명'], ['small', '작게 모아보기', '휴대폰 홈 화면처럼 4칸']];
+  var APPLAYOUTS = [['group', '카테고리별', '분류 제목 아래에 차례로'], ['row', '한 줄 넘기기', '한 줄에 5개씩 좌우로 넘기기']];
+  var APPSHAPES = [['card', '카드', '흰 상자 안에 아이콘과 이름'], ['round', '아이콘만', '상자 없이 아이콘과 이름'], ['list', '가로 목록', '왼쪽 아이콘, 오른쪽 설명'], ['small', '작게 모아보기', '휴대폰 홈 화면처럼 4칸'], ['photo', '사진 타일', '실사 사진 위에 흰 아이콘과 이름']];
   var ICONSTYLES = [['soft', '파스텔'], ['solid', '컬러'], ['line', '단색 선'], ['none', '배경 없음'], ['emoji', '이모지']];
   function iconSize(v) { return Math.min(140, Math.max(70, Math.round(num(v, 100)))); }
   var ICONSTYLE = 'soft';
@@ -1986,6 +2033,7 @@
     ICONSTYLE = pick(ICONSTYLES, s['아이콘스타일']);
     var box = $('apps'), shape = pick(APPSHAPES, s['앱모양']);
     APPSHAPES.forEach(function (x) { box.classList.toggle('shape-' + x[0], x[0] === shape); });
+    box.classList.toggle('arr-row', (s['앱배열'] || '') === 'row');
     ICONSTYLES.forEach(function (x) { box.classList.toggle('ico-' + x[0], x[0] === ICONSTYLE); });
     box.style.setProperty('--ik', iconSize(s['아이콘크기']) / 100);
   }
@@ -2055,11 +2103,17 @@
   }
   function openDecorForm() {
     var s = S();
-    formModal('앱 모양 · 아이콘', [
+    formModal('앱 모양 · 배열', [
       { k: '앱모양', f: choiceField('앱 상자 모양', APPSHAPES, pick(APPSHAPES, s['앱모양']), 'shapes') },
-      { k: '아이콘스타일', f: choiceField('아이콘 꾸밈', ICONSTYLES, pick(ICONSTYLES, s['아이콘스타일']), 'styles') },
-      { k: '아이콘크기', f: sizeField(iconSize(s['아이콘크기'])) }
-    ], { note: '아이콘 그림과 색은 각 앱의 연필 버튼에서 고릅니다.', onSave: function (v) { return saveChecked(v); } });
+      { k: '앱배열', f: choiceField('배열', APPLAYOUTS, pick(APPLAYOUTS, s['앱배열']), 'layouts') },
+      { k: '아이콘스타일', f: choiceField('아이콘 꾸밈 (사진 타일에서는 흰색)', ICONSTYLES, pick(ICONSTYLES, s['아이콘스타일']), 'styles') },
+      { k: '아이콘크기', f: sizeField(iconSize(s['아이콘크기'])) },
+      { k: '앱영문제목', f: fText('앱 영역 큰 영문 제목 (선택)', s['앱영문제목'], { max: 30, ph: '예) ONLINE SERVICE' }) },
+      { k: '앱한글제목', f: fText('앱 영역 작은 한글 제목 (선택)', s['앱한글제목'], { max: 30, ph: '예) 한빛은혜 온라인서비스' }) }
+    ], {
+      note: '사진 타일의 실사 사진과 아이콘은 [✏️ 항목 편집]을 켠 뒤 각 앱의 연필 버튼에서 넣습니다.',
+      onSave: function (v) { return saveChecked(v); }
+    });
     modalClose = function () { if (DATA) applyDecor(S()); };
   }
 
@@ -2146,7 +2200,7 @@
     box.textContent = '';
     more.hidden = !PHOTO.base || !list.length; if (PHOTO.base) more.href = PHOTO.base;
     var note = '';
-    if (!PHOTO.base) note = '[사진첩 연결]에서 교회 사진첩 주소를 넣으면 최근 사진이 여기에 보입니다.';
+    if (!PHOTO.base) note = '[⚙️ 관리 메뉴] → [사진첩 연결]에서 교회 사진첩 주소를 넣으면 최근 사진이 여기에 보입니다.';
     else if (PHOTO.error && !list.length) note = '사진첩에서 사진을 가져오지 못했습니다. 주소가 https:// 인지, NAS에 새 api.php를 올렸는지 확인해 주세요.';
     else if (PHOTO.list && !list.length) note = '사진첩에 아직 사진이 없습니다.';
     else if (!PHOTO.list) note = '사진을 불러오는 중…';
@@ -2304,7 +2358,7 @@
     $('mapSec').hidden = !addr && !ADMIN;
     $('mapBox').hidden = !addr;
     $('mapMsg').hidden = !!addr || !ADMIN;
-    $('mapMsg').textContent = '[주소·안내 수정]에서 교회 주소를 넣으면 지도가 여기에 보입니다.';
+    $('mapMsg').textContent = '[⚙️ 관리 메뉴] → [오시는 길]에서 교회 주소를 넣으면 지도가 여기에 보입니다.';
     var frame = $('mapFrame'), info = $('mapInfo'), tabs = $('mapTabs'), q = encodeURIComponent(addr);
     info.textContent = ''; tabs.textContent = '';
     if (!addr) { frame.textContent = ''; MAPSIG = ''; return; }

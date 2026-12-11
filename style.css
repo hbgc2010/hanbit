@@ -1290,3 +1290,89 @@ html.fx-3{--amp:12px}
   .dday-band,.photo-sec,.map-sec{padding-top:32px}
   .map-sec{padding-bottom:48px}
 }
+
+/* ===== 배너: 창 크기를 따라 커지고 작아지며 잘리지 않음 ===== */
+.banner-sec{max-width:1600px;margin:0 auto}
+.banner{height:auto;width:100%;aspect-ratio:var(--bar,8/3)}
+.slide-img{object-fit:contain}
+@media (max-width:640px){
+  .banner{height:auto}
+  .cap{padding:16px 0 18px}
+  .cap strong{font-size:18px}
+  .cap span{font-size:11.5px;line-height:1.45}
+  .dots{bottom:8px}
+}
+
+/* ===== 앱 영역 제목 ===== */
+.apps-ttl{display:flex;flex-direction:column;gap:2px;margin-bottom:20px}
+.apps-ttl[hidden]{display:none}
+.apps-ttl strong{font-size:34px;font-weight:800;letter-spacing:-.01em;line-height:1.15;color:var(--ink)}
+.apps-ttl span{font-size:14px;color:var(--muted)}
+
+/* ===== 앱 모양: 사진 타일 ===== */
+#apps.shape-photo .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+#apps.shape-photo .app,#apps.shape-photo .app:hover{position:relative;overflow:hidden;aspect-ratio:245/150;min-height:0;padding:10px;gap:8px;justify-content:center;border:0;border-radius:14px;box-shadow:none;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--c,#0f4c82) 85%,#000),color-mix(in srgb,var(--c,#0f4c82) 45%,#000))}
+#apps.shape-photo .app-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;transition:transform .4s ease}
+#apps.shape-photo .app::after{content:"";position:absolute;inset:0;background:rgba(10,14,20,.38);z-index:1;transition:background .25s}
+#apps.shape-photo .app:hover::after{background:rgba(10,14,20,.52)}
+#apps.shape-photo .app:hover .app-photo{transform:scale(1.07)}
+#apps.shape-photo .app .app-ico,#apps.shape-photo .app:hover .app-ico{position:relative;z-index:2;width:calc(44px * var(--ik,1));height:calc(44px * var(--ik,1));background:none;box-shadow:none;color:#fff;border-radius:0;font-size:30px}
+#apps.shape-photo .app .app-ico .ic{width:calc(40px * var(--ik,1));height:calc(40px * var(--ik,1));color:#fff}
+#apps.shape-photo .app .app-ico .ic *{stroke:#fff}
+#apps.shape-photo .app-ico img{width:100%;height:100%;object-fit:contain}
+#apps.shape-photo .app-tx{position:relative;z-index:2;align-items:center}
+#apps.shape-photo .app-tx strong{color:#fff;font-size:16px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#apps.shape-photo .app-tx small{display:none}
+#apps.shape-photo .app .go{display:none}
+#apps.shape-photo .app-vis{position:absolute;left:auto;right:8px;top:8px;bottom:auto;z-index:2;color:#fff;border-color:rgba(255,255,255,.6);background:rgba(0,0,0,.35)}
+@media (max-width:1000px){#apps.shape-photo .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){
+  #apps.shape-photo .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #apps.shape-photo .app-tx strong{font-size:13.5px}
+  #apps.shape-photo .app .app-ico,#apps.shape-photo .app:hover .app-ico{width:calc(32px * var(--ik,1));height:calc(32px * var(--ik,1))}
+  #apps.shape-photo .app .app-ico .ic{width:calc(30px * var(--ik,1));height:calc(30px * var(--ik,1))}
+  .apps-ttl strong{font-size:26px}
+}
+
+/* ===== 배열: 한 줄 넘기기 ===== */
+.row-wrap{position:relative}
+#apps .grid.row-rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 12px;scrollbar-width:none}
+#apps .grid.row-rail::-webkit-scrollbar{display:none}
+#apps .row-rail>.cell{flex:0 0 calc((100% - 64px)/5);min-width:0;scroll-snap-align:start}
+#apps.shape-list .row-rail>.cell{flex-basis:calc((100% - 32px)/3)}
+#apps.shape-round .row-rail>.cell,#apps.shape-small .row-rail>.cell{flex-basis:calc((100% - 112px)/8)}
+@media (max-width:800px){
+  #apps .grid.row-rail{gap:8px}
+  #apps .row-rail>.cell{flex-basis:calc((100% - 16px)/2.3)}
+  #apps.shape-list .row-rail>.cell{flex-basis:82%}
+  #apps.shape-round .row-rail>.cell,#apps.shape-small .row-rail>.cell{flex-basis:calc((100% - 32px)/4.3)}
+}
+.row-nav{position:absolute;top:50%;margin-top:-24px;z-index:4;width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;box-shadow:var(--shadow-up)}
+.row-nav.prev{left:-14px}
+.row-nav.next{right:-14px}
+.row-nav:disabled{opacity:0;pointer-events:none}
+.row-nav[hidden]{display:none}
+@media (max-width:640px){.row-nav{width:30px;height:30px;margin-top:-19px;font-size:18px}.row-nav.prev{left:-8px}.row-nav.next{right:-8px}}
+
+/* 선택 보기 그림 */
+.shapes .pv-photo i{width:34px;height:22px;border-radius:5px;background:linear-gradient(135deg,#456,#123)}
+.layouts .choice-pv i{width:14px;height:18px;border-radius:4px;background:var(--primary);opacity:.75}
+.layouts .pv-group{flex-wrap:wrap;width:52px;margin:0 auto}
+
+/* ===== 관리자: 설정은 [관리 메뉴] 한곳, 항목 단추는 [항목 편집] 때만 ===== */
+.sec-tools[hidden]{display:none}
+body.is-admin:not(.editing) .cell-tools,body.is-admin:not(.editing) .adm-edit,body.is-admin:not(.editing) .group-title .mv,body.is-admin:not(.editing) .cat-empty{display:none}
+body.is-admin:not(.editing) .app{padding-top:18px}
+body.is-admin:not(.editing) #apps.shape-photo .app{padding-top:10px}
+body.is-admin:not(.editing) .dr{padding-right:14px}
+body.is-admin:not(.editing) #apps.shape-small .grid:not(.row-rail){grid-template-columns:repeat(8,minmax(0,1fr))}
+@media (max-width:1000px){body.is-admin:not(.editing) #apps.shape-small .grid:not(.row-rail){grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:640px){body.is-admin:not(.editing) #apps.shape-small .grid:not(.row-rail){grid-template-columns:repeat(4,minmax(0,1fr))}}
+body.is-admin:not(.editing) #appsSec .sec-head{display:none}
+@media (max-width:600px){.adminbar-r{grid-template-columns:1.3fr 1.2fr .8fr}}
+.amenu h4{margin:16px 0 8px;font-size:13px;color:var(--muted)}
+.amenu h4:first-child{margin-top:0}
+.amenu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.amenu-b{font:inherit;font-size:14.5px;font-weight:600;text-align:left;padding:14px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);color:var(--ink);cursor:pointer}
+.amenu-b:hover{border-color:var(--primary);background:var(--hover)}
+@media (max-width:640px){.amenu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.amenu-b{font-size:13.5px;padding:13px 10px}}
