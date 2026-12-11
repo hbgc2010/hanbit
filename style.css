@@ -1223,3 +1223,26 @@ html.fx-3{--amp:12px}
   .photo-nav.next{right:-8px}
   .map-sec{padding-bottom:44px}
 }
+
+/* ===== 사진 Dock 효과 · 지도 고르기 ===== */
+.photo-rail.dock{display:flex;align-items:flex-end;justify-content:center;gap:var(--gap,10px);overflow:visible;position:relative;padding:0 0 18px;margin:0;scroll-snap-type:none;touch-action:pan-y}
+.photo-rail.dock::before{content:"";position:absolute;left:0;right:0;bottom:8px;height:var(--tray,90px);border-radius:22px;background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid var(--line2);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.photo-rail.dock .photo,.motion .photo-rail.dock .photo{flex:0 0 auto;aspect-ratio:1;overflow:visible;z-index:1;border-radius:22%;animation:none;translate:none;rotate:none;transition:width .12s ease-out,height .12s ease-out}
+.photo-rail.dock .photo[hidden]{display:none}
+.photo-rail.dock .photo img{border-radius:22%;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.photo-rail.dock .photo:hover img{transform:none}
+.photo-rail.dock .photo span{display:block;left:50%;right:auto;bottom:calc(100% + 8px);transform:translateX(-50%);padding:4px 10px;border-radius:8px;background:rgba(30,30,30,.85);max-width:180px;font-size:12px;opacity:0;pointer-events:none}
+.photo-rail.dock .photo.near span{opacity:1}
+
+.map-view{position:relative;display:flex;flex-direction:column;min-width:0}
+.map-frame{flex:1;position:relative}
+.map-canvas{position:absolute;inset:0}
+.map-tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line2);background:var(--card)}
+.map-tabs[hidden]{display:none}
+.map-tab{font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
+.map-tab.on{background:var(--btn-bg);color:#fff}
+.map-err{margin:0;padding:8px 12px;font-size:12.5px;color:#c92a2a;background:var(--subtle)}
+.map-err[hidden]{display:none}
+.map-frame,.map-frame iframe{min-height:380px}
+@media (max-width:860px){.map-frame,.map-frame iframe{min-height:280px;height:280px}.map-frame{flex:none}}
+.photo-car:has(.photo-rail.dock) .photo-nav{top:auto;margin:0;bottom:calc(8px + var(--tray,90px)/2 - 16px);width:32px;height:32px;font-size:19px}
