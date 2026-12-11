@@ -367,6 +367,7 @@
     applyTexts(s);
     renderHeader(s);
     renderBanners(DATA.banners || [], s);
+    renderMotto(s);
     renderDday(DATA.dday || [], s);
     applyDecor(s);
     renderPhotos(s);
@@ -378,6 +379,7 @@
   }
 
   function renderHeader(s) {
+    var gnb = document.querySelector('.gnb'); if (gnb) gnb.hidden = !show(s['상단메뉴표시']);   // 맨 위 메뉴 숨기기 설정
     var name = s['교회명'] || '한빛은혜교회';
     $('churchName').textContent = name;
     $('tagline').textContent = s['소개문구'] || '';
@@ -396,6 +398,24 @@
       logo.src = want;
     }
     $('footText').textContent = s['하단문구'] || ('© ' + name);
+  }
+
+  /* ---- 교회 표어 ---- */
+  function renderMotto(s) {
+    var title = (s['표어'] || '').trim(), en = (s['표어영문'] || '').trim();
+    $('mottoSec').hidden = !title && !ADMIN;
+    $('mottoYear').textContent = (s['표어연도'] || '').trim() || String(new Date().getFullYear());
+    $('mottoTitle').textContent = title || '올해의 교회 표어를 넣어 주세요';
+    $('mottoTitle').classList.toggle('blank', !title);
+    $('mottoEn').textContent = en; $('mottoEn').hidden = !en;
+  }
+  function openMottoForm() {
+    var s = S();
+    formModal('교회 표어', [
+      { k: '표어', f: fText('표어', s['표어'], { max: 40, hint: '비우면 방문자에게는 표어 자리가 보이지 않습니다.' }) },
+      { k: '표어영문', f: fText('영어 표어 (선택)', s['표어영문'], { max: 100 }) },
+      { k: '표어연도', f: fText('연도 표시 (선택)', s['표어연도'], { max: 10, hint: '비우면 올해 연도가 표시됩니다.' }) }
+    ], { onSave: function (v) { return saveChecked(v); } });
   }
 
   /* ---- 배너 ---- */
@@ -837,7 +857,7 @@
     var bar = $('adminBar'), link = $('adminLink');
     link.hidden = !API || ADMIN;
     bar.hidden = !ADMIN;
-    ['bannerTools', 'ddayTools', 'appsTools', 'mapTools'].forEach(function (id) { var t = $(id); t.textContent = ''; t.hidden = !ADMIN; });
+    ['bannerTools', 'ddayTools', 'appsTools', 'mapTools', 'mottoTools'].forEach(function (id) { var t = $(id); t.textContent = ''; t.hidden = !ADMIN; });
     $('photoTools').textContent = ''; $('photoTools').hidden = !ADMIN;
     $('logoTools').textContent = '';
     document.body.classList.toggle('is-admin', ADMIN);
@@ -854,6 +874,7 @@
     var lt = $('logoTools'); lt.textContent = '';
     lt.appendChild(btn('🖼 로고', 'btn sm ghost', openLogoForm));
     $('bannerTools').appendChild(btn('🖼 배너 관리', 'btn sm', openBannerManager));
+    $('mottoTools').appendChild(btn('✏️ 표어 수정', 'btn sm ghost', openMottoForm));
     $('ddayTools').appendChild(btn('＋ 일정 추가', 'btn sm light', function () { openDdayForm(null); }));
     $('ddayTools').appendChild(btn('📆 구글 캘린더', 'btn sm light', openGcalForm));
     $('mapTools').appendChild(btn('✏️ 제목 수정', 'btn sm ghost', function () { openTextForm('mapTitle'); }));
@@ -1385,6 +1406,7 @@
     var s = S();
     formModal('화면 설정', [
       { k: '교회명', f: fText('교회 이름', s['교회명'], { max: 40, hint: '로고가 없을 때와 브라우저 제목에 쓰입니다.' }) },
+      { k: '상단메뉴표시', f: fCheck('맨 위 메뉴(소식 · 교회 앱 · 교회 일정) 보이기', show(s['상단메뉴표시'])) },
       { k: '일정게시판링크', f: fText('일정 게시판 주소', s['일정게시판링크'], { kind: 'url', ph: 'https://...', hint: '일정을 누르면 이동하는 게시판 주소입니다.' }) },
       { k: '일정최대개수', f: fText('화면에 보여 줄 일정 개수', s['일정최대개수'] || '0', { type: 'number', hint: '0 = 모두 보이기. 날짜가 가까운 일정부터 보입니다.' }) },
       { k: '하단문구', f: fText('맨 아래 문구', s['하단문구'], { max: 100 }) },
@@ -1397,7 +1419,10 @@
         delete v.__logo;
         var fx = v.__fx; delete v.__fx;
         v['움직임PC'] = fx.pc; v['움직임모바일'] = fx.mobile; v['움직임시스템무시'] = fx.force ? 'Y' : 'N';
-        return saveSettings(v);
+        return saveSettings(v).then(function (j) {
+          if (v['상단메뉴표시'] === 'N' && S()['상단메뉴표시'] !== 'N') throw new Error('메뉴 숨기기는 새 Code.gs를 [배포 관리 → 새 버전]으로 배포한 뒤에 저장됩니다.');
+          return j;
+        });
       }
     });
     modalClose = function () { FXPREVIEW = null; if (DATA) { SEEN = {}; render(); } };   // 저장하지 않고 닫으면 미리보기를 원래대로
@@ -1424,15 +1449,18 @@
     { k: 'appDesc', g: '교회 앱', n: '앱 설명', sel: '#apps .app-tx small', pc: '12.5px', mo: '11.5px', note: '아주 좁은 휴대폰 화면에서는 설명이 숨겨집니다.' },
     { k: 'appsEmpty', g: '교회 앱', n: '앱이 없을 때 안내', def: '표시할 앱이 없습니다.', sel: '#appsEmpty', pc: '15px', mo: '15px' },
 
-    { k: 'photoTitle', g: '최근 사진', n: '사진 영역 큰 제목', def: '최근 교회 사진', el: '#photoSec .sec-title', sel: '#photoSec .sec-title', pc: '28px', mo: '23px' },
-    { k: 'photoEyebrow', g: '최근 사진', n: '사진 영역 작은 영문 라벨', def: 'GALLERY', el: '#photoSec .eyebrow', sel: '#photoSec .eyebrow', pc: '12px', mo: '12px', hide: true },
+    { k: 'photoTitle', g: '최근 사진', n: '사진 영역 제목(한글)', def: '최근 교회 사진', el: '#photoSec .sec-title', sel: '#photoSec .sec-title', pc: '14px', mo: '13px' },
+    { k: 'photoEyebrow', g: '최근 사진', n: '사진 영역 큰 영문 제목', def: 'GALLERY', el: '#photoSec .eyebrow', sel: '#photoSec .eyebrow', pc: '34px', mo: '26px', hide: true },
     { k: 'photoMore', g: '최근 사진', n: "'사진첩 전체 보기' 버튼", def: '사진첩 전체 보기', el: '#photoMore', sel: '#photoMore', pc: '14px', mo: '14px' },
 
-    { k: 'mapTitle', g: '오시는 길', n: '지도 영역 큰 제목', def: '교회 오시는 길', el: '#mapSec .sec-title', sel: '#mapSec .sec-title', pc: '24px', mo: '21px' },
-    { k: 'mapEyebrow', g: '오시는 길', n: '지도 영역 작은 영문 라벨', def: 'LOCATION', el: '#mapSec .eyebrow', sel: '#mapSec .eyebrow', pc: '11px', mo: '11px', hide: true },
+    { k: 'mottoTitle', g: '교회 표어', n: '표어', sel: '#mottoSec .motto-title', pc: '40px', mo: '26px', note: '문구는 [표어 수정]에서 바꿉니다.' },
+    { k: 'mottoEn', g: '교회 표어', n: '영어 표어', sel: '#mottoSec .motto-en', pc: '16px', mo: '13px', note: '문구는 [표어 수정]에서 바꿉니다.' },
 
-    { k: 'ddTitle', g: '교회 일정', n: '일정 큰 제목', def: '교회 일정', el: '#ddaySec .sec-title', sel: '#ddaySec .sec-title', pc: 'clamp(25px,2.5vw,32px)', mo: '25px' },
-    { k: 'ddEyebrow', g: '교회 일정', n: '일정 작은 영문 라벨', def: 'SCHEDULE', el: '#ddaySec .eyebrow', sel: '#ddaySec .eyebrow', pc: '12px', mo: '12px', hide: true },
+    { k: 'mapTitle', g: '오시는 길', n: '지도 영역 제목(한글)', def: '교회 오시는 길', el: '#mapSec .sec-title', sel: '#mapSec .sec-title', pc: '14px', mo: '13px' },
+    { k: 'mapEyebrow', g: '오시는 길', n: '지도 영역 큰 영문 제목', def: 'LOCATION', el: '#mapSec .eyebrow', sel: '#mapSec .eyebrow', pc: '34px', mo: '26px', hide: true },
+
+    { k: 'ddTitle', g: '교회 일정', n: '일정 제목(한글)', def: '교회 일정', el: '#ddaySec .sec-title', sel: '#ddaySec .sec-title', pc: '14px', mo: '13px' },
+    { k: 'ddEyebrow', g: '교회 일정', n: '일정 큰 영문 제목', def: 'SCHEDULE', el: '#ddaySec .eyebrow', sel: '#ddaySec .eyebrow', pc: '34px', mo: '26px', hide: true },
     { k: 'ddName', g: '교회 일정', n: '일정 이름', sel: '#ddaySec .dd-name', pc: '16.5px', mo: '15px' },
     { k: 'ddDate', g: '교회 일정', n: '일정 날짜', sel: '#ddaySec .dd-date', pc: '13px', mo: '11px' },
 
@@ -2352,6 +2380,7 @@
   function setStatus(t) { $('status').textContent = t || ''; }
   // 고정 영역도 스크롤하면 부드럽게 나타나게
   reveal($('bannerSec'), 'sec:banner', 0);
+  reveal($('mottoSec'), 'sec:motto', 0);
   document.querySelectorAll('.sec-head').forEach(function (h, i) { reveal(h, 'sec:head' + i, 0); });
   reveal(document.querySelector('.foot'), 'sec:foot', 0);
   var cached = readCache();
