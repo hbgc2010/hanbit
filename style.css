@@ -918,30 +918,30 @@ body{letter-spacing:-.012em}
 #apps .app .app-ico .ic svg{stroke-width:1.7}
 
 /* 상자 모양: 아이콘만 */
-#apps.shape-round .app{background:transparent;border-color:transparent;box-shadow:none}
-#apps.shape-round .app:hover{background:var(--subtle)}
-#apps.shape-round .app-ico{width:72px;height:72px;border-radius:50%}
-#apps.shape-round .app-tx small{display:none}
+#apps .group.shape-round .app{background:transparent;border-color:transparent;box-shadow:none}
+#apps .group.shape-round .app:hover{background:var(--subtle)}
+#apps .group.shape-round .app-ico{width:72px;height:72px;border-radius:50%}
+#apps .group.shape-round .app-tx small{display:none}
 /* 가로 목록 */
-#apps.shape-list .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-#apps.shape-list .app{flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;padding:14px 16px}
-#apps.shape-list .app-ico{flex:none;width:52px;height:52px;border-radius:16px}
-#apps.shape-list .app-ico .ic{width:28px;height:28px}
-#apps.shape-list .app-tx{align-items:flex-start}
-#apps.shape-list .app-tx small{display:-webkit-box}
-#apps.shape-list .app-vis{position:static;margin-left:auto;flex:none}
-#apps.shape-list .app-kind{position:static;margin-left:auto;flex:none}
-.is-admin #apps.shape-list .app{padding-top:46px}
+#apps .group.shape-list .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#apps .group.shape-list .app{flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;padding:14px 16px}
+#apps .group.shape-list .app-ico{flex:none;width:52px;height:52px;border-radius:16px}
+#apps .group.shape-list .app-ico .ic{width:28px;height:28px}
+#apps .group.shape-list .app-tx{align-items:flex-start}
+#apps .group.shape-list .app-tx small{display:-webkit-box}
+#apps .group.shape-list .app-vis{position:static;margin-left:auto;flex:none}
+#apps .group.shape-list .app-kind{position:static;margin-left:auto;flex:none}
+.is-admin.editing #apps .group.shape-list .app{padding-top:46px}
 /* 작게 모아보기 */
-#apps.shape-small .grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
-#apps.shape-small .app{background:transparent;border-color:transparent;box-shadow:none;padding:8px 2px;gap:8px}
-#apps.shape-small .app-ico{width:58px;height:58px;border-radius:18px}
-#apps.shape-small .app-ico .ic{width:28px;height:28px}
-#apps.shape-small .app-tx strong{font-size:13px;font-weight:600;line-height:1.35}
-#apps.shape-small .app-tx small,#apps.shape-small .app-kind,#apps.shape-small .app-vis{display:none}
-.is-admin #apps.shape-small .grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
-.is-admin #apps.shape-small .app{padding-top:44px}
-@media (max-width:1000px){#apps.shape-list .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#apps.shape-small .grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+#apps .group.shape-small .grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+#apps .group.shape-small .app{background:transparent;border-color:transparent;box-shadow:none;padding:8px 2px;gap:8px}
+#apps .group.shape-small .app-ico{width:58px;height:58px;border-radius:18px}
+#apps .group.shape-small .app-ico .ic{width:28px;height:28px}
+#apps .group.shape-small .app-tx strong{font-size:13px;font-weight:600;line-height:1.35}
+#apps .group.shape-small .app-tx small,#apps .group.shape-small .app-kind,#apps .group.shape-small .app-vis{display:none}
+.is-admin.editing #apps .group.shape-small .grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.is-admin.editing #apps .group.shape-small .app{padding-top:44px}
+@media (max-width:1000px){#apps .group.shape-list .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#apps .group.shape-small .grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 
 /* 최근 사진 */
 .photo-sec{padding-top:24px;padding-bottom:64px}
@@ -1004,12 +1004,12 @@ body{letter-spacing:-.012em}
   .grid{gap:10px}
   #apps .app-ico{width:56px;height:56px;border-radius:18px}
   #apps .app-ico .ic{width:28px;height:28px}
-  #apps.shape-round .app-ico{width:62px;height:62px;border-radius:50%}
-  #apps.shape-list .grid{grid-template-columns:1fr}
-  #apps.shape-list .app-ico{width:48px;height:48px;border-radius:14px}
-  #apps.shape-small .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-  #apps.shape-small .app-ico{width:52px;height:52px;border-radius:16px}
-  #apps.shape-small .app-tx strong{font-size:12px}
+  #apps .group.shape-round .app-ico{width:62px;height:62px;border-radius:50%}
+  #apps .group.shape-list .grid{grid-template-columns:1fr}
+  #apps .group.shape-list .app-ico{width:48px;height:48px;border-radius:14px}
+  #apps .group.shape-small .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #apps .group.shape-small .app-ico{width:52px;height:52px;border-radius:16px}
+  #apps .group.shape-small .app-tx strong{font-size:12px}
   .photo-sec{padding-top:16px;padding-bottom:44px}
   .photo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .photo{border-radius:10px}
@@ -1074,18 +1074,18 @@ body:not(.is-admin) #appsSec .sec-head{display:none}
 #apps .app-ico{width:calc(62px * var(--ik,1));height:calc(62px * var(--ik,1));border-radius:calc(20px * var(--ik,1))}
 #apps .app-ico .ic{width:calc(31px * var(--ik,1));height:calc(31px * var(--ik,1))}
 #apps .app-ico.emo{font-size:calc(30px * var(--ik,1))}
-#apps.shape-round .app-ico{width:calc(72px * var(--ik,1));height:calc(72px * var(--ik,1));border-radius:50%}
-#apps.shape-list .app-ico{width:calc(52px * var(--ik,1));height:calc(52px * var(--ik,1));border-radius:calc(16px * var(--ik,1))}
-#apps.shape-list .app-ico .ic{width:calc(28px * var(--ik,1));height:calc(28px * var(--ik,1))}
-#apps.shape-small .app-ico{width:calc(58px * var(--ik,1));height:calc(58px * var(--ik,1));border-radius:calc(18px * var(--ik,1))}
-#apps.shape-small .app-ico .ic{width:calc(28px * var(--ik,1));height:calc(28px * var(--ik,1))}
+#apps .group.shape-round .app-ico{width:calc(72px * var(--ik,1));height:calc(72px * var(--ik,1));border-radius:50%}
+#apps .group.shape-list .app-ico{width:calc(52px * var(--ik,1));height:calc(52px * var(--ik,1));border-radius:calc(16px * var(--ik,1))}
+#apps .group.shape-list .app-ico .ic{width:calc(28px * var(--ik,1));height:calc(28px * var(--ik,1))}
+#apps .group.shape-small .app-ico{width:calc(58px * var(--ik,1));height:calc(58px * var(--ik,1));border-radius:calc(18px * var(--ik,1))}
+#apps .group.shape-small .app-ico .ic{width:calc(28px * var(--ik,1));height:calc(28px * var(--ik,1))}
 /* 배경 없음: 아이콘 그림만 (색은 앱마다 고른 색) */
 #apps.ico-none .app .app-ico,#apps.ico-none .app:hover .app-ico{background:none;box-shadow:none;color:var(--c,var(--ink));border-radius:0;overflow:visible}
 :root[data-theme=dark] #apps.ico-none .app .app-ico[class*=" c-"]{color:color-mix(in srgb,var(--c) 55%,#fff)}
 #apps.ico-none .app .app-ico .ic{width:calc(44px * var(--ik,1));height:calc(44px * var(--ik,1))}
 #apps.ico-none .app .app-ico .ic svg{stroke-width:1.45}
 #apps.ico-none .app .app-ico .ic svg .a{stroke:currentColor}
-#apps.ico-none.shape-list .app .app-ico .ic,#apps.ico-none.shape-small .app .app-ico .ic{width:calc(38px * var(--ik,1));height:calc(38px * var(--ik,1))}
+#apps.ico-none .group.shape-list .app .app-ico .ic,#apps.ico-none .group.shape-small .app .app-ico .ic{width:calc(38px * var(--ik,1));height:calc(38px * var(--ik,1))}
 #apps.ico-none .app.tinted .app-ico{color:inherit}
 
 .photo-sec{padding-top:12px}
@@ -1111,9 +1111,9 @@ body:not(.is-admin) #appsSec .sec-head{display:none}
   .apps-sec{padding-top:28px}
   #apps .app-ico{width:calc(56px * var(--ik,1));height:calc(56px * var(--ik,1));border-radius:calc(18px * var(--ik,1))}
   #apps .app-ico .ic{width:calc(28px * var(--ik,1));height:calc(28px * var(--ik,1))}
-  #apps.shape-round .app-ico{width:calc(62px * var(--ik,1));height:calc(62px * var(--ik,1));border-radius:50%}
-  #apps.shape-list .app-ico{width:calc(48px * var(--ik,1));height:calc(48px * var(--ik,1));border-radius:calc(14px * var(--ik,1))}
-  #apps.shape-small .app-ico{width:calc(52px * var(--ik,1));height:calc(52px * var(--ik,1));border-radius:calc(16px * var(--ik,1))}
+  #apps .group.shape-round .app-ico{width:calc(62px * var(--ik,1));height:calc(62px * var(--ik,1));border-radius:50%}
+  #apps .group.shape-list .app-ico{width:calc(48px * var(--ik,1));height:calc(48px * var(--ik,1));border-radius:calc(14px * var(--ik,1))}
+  #apps .group.shape-small .app-ico{width:calc(52px * var(--ik,1));height:calc(52px * var(--ik,1));border-radius:calc(16px * var(--ik,1))}
   #apps.ico-none .app .app-ico .ic{width:calc(40px * var(--ik,1));height:calc(40px * var(--ik,1))}
   .tabbar,:root[data-theme=dark] .tabbar{background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top-color:var(--line2)}
 }
@@ -1310,27 +1310,27 @@ html.fx-3{--amp:12px}
 .apps-ttl span{font-size:14px;color:var(--muted)}
 
 /* ===== 앱 모양: 사진 타일 ===== */
-#apps.shape-photo .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
-#apps.shape-photo .app,#apps.shape-photo .app:hover{position:relative;overflow:hidden;aspect-ratio:245/150;min-height:0;padding:10px;gap:8px;justify-content:center;border:0;border-radius:14px;box-shadow:none;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--c,#0f4c82) 85%,#000),color-mix(in srgb,var(--c,#0f4c82) 45%,#000))}
-#apps.shape-photo .app-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;transition:transform .4s ease}
-#apps.shape-photo .app::after{content:"";position:absolute;inset:0;background:rgba(10,14,20,.38);z-index:1;transition:background .25s}
-#apps.shape-photo .app:hover::after{background:rgba(10,14,20,.52)}
-#apps.shape-photo .app:hover .app-photo{transform:scale(1.07)}
-#apps.shape-photo .app .app-ico,#apps.shape-photo .app:hover .app-ico{position:relative;z-index:2;width:calc(44px * var(--ik,1));height:calc(44px * var(--ik,1));background:none;box-shadow:none;color:#fff;border-radius:0;font-size:30px}
-#apps.shape-photo .app .app-ico .ic{width:calc(40px * var(--ik,1));height:calc(40px * var(--ik,1));color:#fff}
-#apps.shape-photo .app .app-ico .ic *{stroke:#fff}
-#apps.shape-photo .app-ico img{width:100%;height:100%;object-fit:contain}
-#apps.shape-photo .app-tx{position:relative;z-index:2;align-items:center}
-#apps.shape-photo .app-tx strong{color:#fff;font-size:16px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-#apps.shape-photo .app-tx small{display:none}
-#apps.shape-photo .app .go{display:none}
-#apps.shape-photo .app-vis{position:absolute;left:auto;right:8px;top:8px;bottom:auto;z-index:2;color:#fff;border-color:rgba(255,255,255,.6);background:rgba(0,0,0,.35)}
-@media (max-width:1000px){#apps.shape-photo .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#apps .group.shape-photo .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+#apps .group.shape-photo .app,#apps .group.shape-photo .app:hover{position:relative;overflow:hidden;aspect-ratio:245/150;min-height:0;padding:10px;gap:8px;justify-content:center;border:0;border-radius:14px;box-shadow:none;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--c,#0f4c82) 85%,#000),color-mix(in srgb,var(--c,#0f4c82) 45%,#000))}
+#apps .group.shape-photo .app-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;transition:transform .4s ease}
+#apps .group.shape-photo .app::after{content:"";position:absolute;inset:0;background:rgba(10,14,20,.38);z-index:1;transition:background .25s}
+#apps .group.shape-photo .app:hover::after{background:rgba(10,14,20,.52)}
+#apps .group.shape-photo .app:hover .app-photo{transform:scale(1.07)}
+#apps .group.shape-photo .app .app-ico,#apps .group.shape-photo .app:hover .app-ico{position:relative;z-index:2;width:calc(44px * var(--ik,1));height:calc(44px * var(--ik,1));background:none;box-shadow:none;color:#fff;border-radius:0;font-size:30px}
+#apps .group.shape-photo .app .app-ico .ic{width:calc(40px * var(--ik,1));height:calc(40px * var(--ik,1));color:#fff}
+#apps .group.shape-photo .app .app-ico .ic *{stroke:#fff}
+#apps .group.shape-photo .app-ico img{width:100%;height:100%;object-fit:contain}
+#apps .group.shape-photo .app-tx{position:relative;z-index:2;align-items:center}
+#apps .group.shape-photo .app-tx strong{color:#fff;font-size:16px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#apps .group.shape-photo .app-tx small{display:none}
+#apps .group.shape-photo .app .go{display:none}
+#apps .group.shape-photo .app-vis{position:absolute;left:auto;right:8px;top:8px;bottom:auto;z-index:2;color:#fff;border-color:rgba(255,255,255,.6);background:rgba(0,0,0,.35)}
+@media (max-width:1000px){#apps .group.shape-photo .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){
-  #apps.shape-photo .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  #apps.shape-photo .app-tx strong{font-size:13.5px}
-  #apps.shape-photo .app .app-ico,#apps.shape-photo .app:hover .app-ico{width:calc(32px * var(--ik,1));height:calc(32px * var(--ik,1))}
-  #apps.shape-photo .app .app-ico .ic{width:calc(30px * var(--ik,1));height:calc(30px * var(--ik,1))}
+  #apps .group.shape-photo .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #apps .group.shape-photo .app-tx strong{font-size:13.5px}
+  #apps .group.shape-photo .app .app-ico,#apps .group.shape-photo .app:hover .app-ico{width:calc(32px * var(--ik,1));height:calc(32px * var(--ik,1))}
+  #apps .group.shape-photo .app .app-ico .ic{width:calc(30px * var(--ik,1));height:calc(30px * var(--ik,1))}
   .apps-ttl strong{font-size:26px}
 }
 
@@ -1339,13 +1339,13 @@ html.fx-3{--amp:12px}
 #apps .grid.row-rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 12px;scrollbar-width:none}
 #apps .grid.row-rail::-webkit-scrollbar{display:none}
 #apps .row-rail>.cell{flex:0 0 calc((100% - 64px)/5);min-width:0;scroll-snap-align:start}
-#apps.shape-list .row-rail>.cell{flex-basis:calc((100% - 32px)/3)}
-#apps.shape-round .row-rail>.cell,#apps.shape-small .row-rail>.cell{flex-basis:calc((100% - 112px)/8)}
+#apps .group.shape-list .row-rail>.cell{flex-basis:calc((100% - 32px)/3)}
+#apps .group.shape-round .row-rail>.cell,#apps .group.shape-small .row-rail>.cell{flex-basis:calc((100% - 112px)/8)}
 @media (max-width:800px){
   #apps .grid.row-rail{gap:8px}
   #apps .row-rail>.cell{flex-basis:calc((100% - 16px)/2.3)}
-  #apps.shape-list .row-rail>.cell{flex-basis:82%}
-  #apps.shape-round .row-rail>.cell,#apps.shape-small .row-rail>.cell{flex-basis:calc((100% - 32px)/4.3)}
+  #apps .group.shape-list .row-rail>.cell{flex-basis:82%}
+  #apps .group.shape-round .row-rail>.cell,#apps .group.shape-small .row-rail>.cell{flex-basis:calc((100% - 32px)/4.3)}
 }
 .row-nav{position:absolute;top:50%;margin-top:-24px;z-index:4;width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;box-shadow:var(--shadow-up)}
 .row-nav.prev{left:-14px}
@@ -1363,11 +1363,11 @@ html.fx-3{--amp:12px}
 .sec-tools[hidden]{display:none}
 body.is-admin:not(.editing) .cell-tools,body.is-admin:not(.editing) .adm-edit,body.is-admin:not(.editing) .group-title .mv,body.is-admin:not(.editing) .cat-empty{display:none}
 body.is-admin:not(.editing) .app{padding-top:18px}
-body.is-admin:not(.editing) #apps.shape-photo .app{padding-top:10px}
+body.is-admin:not(.editing) #apps .group.shape-photo .app{padding-top:10px}
 body.is-admin:not(.editing) .dr{padding-right:14px}
-body.is-admin:not(.editing) #apps.shape-small .grid:not(.row-rail){grid-template-columns:repeat(8,minmax(0,1fr))}
-@media (max-width:1000px){body.is-admin:not(.editing) #apps.shape-small .grid:not(.row-rail){grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media (max-width:640px){body.is-admin:not(.editing) #apps.shape-small .grid:not(.row-rail){grid-template-columns:repeat(4,minmax(0,1fr))}}
+body.is-admin:not(.editing) #apps .group.shape-small .grid:not(.row-rail){grid-template-columns:repeat(8,minmax(0,1fr))}
+@media (max-width:1000px){body.is-admin:not(.editing) #apps .group.shape-small .grid:not(.row-rail){grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:640px){body.is-admin:not(.editing) #apps .group.shape-small .grid:not(.row-rail){grid-template-columns:repeat(4,minmax(0,1fr))}}
 body.is-admin:not(.editing) #appsSec .sec-head{display:none}
 @media (max-width:600px){.adminbar-r{grid-template-columns:1.3fr 1.2fr .8fr}}
 .amenu h4{margin:16px 0 8px;font-size:13px;color:var(--muted)}
@@ -1376,3 +1376,52 @@ body.is-admin:not(.editing) #appsSec .sec-head{display:none}
 .amenu-b{font:inherit;font-size:14.5px;font-weight:600;text-align:left;padding:14px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);color:var(--ink);cursor:pointer}
 .amenu-b:hover{border-color:var(--primary);background:var(--hover)}
 @media (max-width:640px){.amenu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.amenu-b{font-size:13.5px;padding:13px 10px}}
+
+/* ===== 카테고리별 모양 · 개수 · 크기 ===== */
+#apps .group.has-cols .grid:not(.row-rail){grid-template-columns:repeat(var(--cols),minmax(0,1fr))!important}
+#apps .group .grid.row-rail{gap:16px}
+#apps .group.has-cols .row-rail>.cell{flex-basis:calc((100% - (var(--cols) - 1) * 16px) / var(--cols))!important}
+@media (max-width:1000px){
+  #apps .group.has-cols .grid:not(.row-rail){grid-template-columns:repeat(var(--tcols),minmax(0,1fr))!important}
+  #apps .group.has-cols .row-rail>.cell{flex-basis:calc((100% - (var(--tcols) - 1) * 16px) / var(--tcols))!important}
+}
+@media (max-width:640px){
+  #apps .group .grid.row-rail{gap:8px}
+  #apps .group.has-cols .grid:not(.row-rail){grid-template-columns:repeat(var(--mcols),minmax(0,1fr))!important}
+  #apps .group.has-cols .row-rail>.cell{flex-basis:calc((100% - (var(--mcols) - 1) * 8px) / var(--mcols))!important}
+  #apps .group.shape-list.has-cols .app{gap:8px;padding-left:8px;padding-right:8px}
+  #apps .group.shape-list.has-cols .app-tx small,#apps .group.shape-list.has-cols .go{display:none}
+}
+#apps .group.shape-list .app{padding-top:calc(14px * var(--ik,1));padding-bottom:calc(14px * var(--ik,1))}
+#apps .group.shape-list .app-tx strong{font-size:calc(15.5px * var(--ik,1))}
+#apps .group.shape-list .app-tx small{font-size:calc(12.5px * var(--ik,1))}
+.is-admin.editing #apps .group.shape-list .app{padding-top:46px}
+.app-more{display:block;margin:12px auto 0}
+
+/* ===== 아이콘 자리의 실사 사진 ===== */
+#apps .group .app .app-ico.pic,#apps .group .app:hover .app-ico.pic{padding:0;overflow:hidden;background:var(--subtle);box-shadow:none}
+#apps .app-ico.pic img{width:100%;height:100%;object-fit:cover;border-radius:0}
+#apps .group.shape-card .app .app-ico.pic{width:calc(104px * var(--ik,1));height:calc(76px * var(--ik,1));max-width:100%;border-radius:12px}
+#apps .group.shape-round .app .app-ico.pic{border-radius:50%}
+#apps .group.shape-list .app .app-ico.pic{border-radius:12px;width:calc(60px * var(--ik,1));height:calc(60px * var(--ik,1))}
+#apps .group.shape-small .app .app-ico.pic{border-radius:16px}
+@media (max-width:640px){#apps .group.shape-card .app .app-ico.pic{width:calc(80px * var(--ik,1));height:calc(60px * var(--ik,1))}#apps .group.shape-list .app .app-ico.pic{width:calc(48px * var(--ik,1));height:calc(48px * var(--ik,1))}}
+
+/* ===== 설정 창의 앱별·카테고리별 목록 ===== */
+.al{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.al-row{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:var(--r-sm);flex-wrap:wrap}
+.al-thumb{flex:none;width:56px;height:40px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:var(--subtle)}
+.al-thumb>img{width:100%;height:100%;object-fit:cover}
+.al-thumb .app-ico{width:28px;height:28px;font-size:20px}
+.al-thumb .app-ico img{width:100%;height:100%;object-fit:contain}
+.al-tx{flex:1;min-width:110px;display:flex;flex-direction:column;line-height:1.35}
+.al-tx small{color:var(--muted);font-size:12px}
+.al-tools{display:flex;gap:5px;flex-wrap:wrap}
+.choice.pics .choice-pv i{width:22px;height:22px;border-radius:6px}
+.pics .pv-icon i{border:2px solid var(--primary)}
+.pics .pv-photo i{background:linear-gradient(135deg,#7aa2d6,#2c4a6e)}
+
+/* 항목 편집 중: 좁은 화면에서도 단추가 겹치지 않게 */
+.group-title .btn.sm{white-space:nowrap}
+@media (max-width:640px){.is-admin.editing .group-title{flex-wrap:wrap;row-gap:8px}.is-admin.editing .group-title .mv{flex:0 0 100%;display:flex;gap:6px}}
+.is-admin.editing #apps .group.shape-photo .app{padding-top:46px;aspect-ratio:245/180}

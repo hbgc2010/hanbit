@@ -686,7 +686,7 @@
       var on = b.getAttribute('data-cat') === cat; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
     });
     var box = $('apps'); box.textContent = ''; box.classList.remove('skel-grid');
-    var st0 = S(), rowMode = (st0['앱배열'] || '') === 'row', tile = (st0['앱모양'] || '') === 'photo';
+    var st0 = S(), rowMode = (st0['앱배열'] || '') === 'row', editing = ADMIN && EDITING;
     var en = (st0['앱영문제목'] || '').trim(), ko = (st0['앱한글제목'] || '').trim();
     $('appsTtl').hidden = !en && !ko; $('appsTtlEn').textContent = en; $('appsTtlKo').textContent = ko;
     var groups = {}, order = [];
@@ -706,7 +706,17 @@
       groups = { '': all }; order = [''];
     }
     order.forEach(function (c) {
-      var sec2 = el('section', 'group');
+      var v = appView(c, rowMode), tile = v.m === 'photo', slide = rowMode || v.a === 'row';
+      var sec2 = el('section', 'group shape-' + v.m + (v.c ? ' has-cols' : ''));
+      if (v.z) sec2.style.setProperty('--ik', v.z / 100);
+      if (v.c) {   // 한 줄 개수: 좁은 화면에서는 알아서 줄임
+        var wide = v.m === 'list' ? 2 : (v.m === 'small' || v.m === 'round' ? 6 : 4);
+        var tiny = v.m === 'list' ? 2 : (v.m === 'small' || v.m === 'round' ? 5 : 3);
+        sec2.style.setProperty('--cols', v.c); sec2.style.setProperty('--tcols', Math.min(v.c, wide)); sec2.style.setProperty('--mcols', Math.min(v.c, tiny));
+      }
+      // 처음 보여 줄 개수 (검색·카테고리 선택·항목 편집 중에는 모두 보임)
+      var list = groups[c], key = rowMode ? '*' : c, limited = v.n > 0 && !q && !editing && cat === '전체' && list.length > v.n;
+      var shown = limited && !EXPANDED[key] ? list.slice(0, v.n) : list;
       if (!rowMode) styleBox(sec2, catInfo(c));
       var title = el('h3', 'group-title'); title.appendChild(el('span', null, c));
       if (ADMIN && !rowMode) {
@@ -719,11 +729,13 @@
         }
         var ce = btn('✏️ 카테고리 수정', 'btn sm ghost', function () { openCategoryForm(c); });
         ce.setAttribute('aria-label', c + ' 카테고리 수정');
-        mv.appendChild(ce); title.appendChild(mv);
+        var cv = btn('🎨 모양', 'btn sm ghost', function () { openCatViewForm(c); });
+        cv.setAttribute('aria-label', c + ' 카테고리 모양');
+        mv.appendChild(cv); mv.appendChild(ce); title.appendChild(mv);
       }
       if (!rowMode) { reveal(title, 'gt:' + c, 0); sec2.appendChild(title); }
       var grid = el('div', 'grid');
-      groups[c].forEach(function (a, idx) {
+      shown.forEach(function (a, idx) {
         var cell = el('div', 'cell' + (!show(a['표시']) ? ' hid' : ''));
         if (!rowMode) reveal(cell, 'app:' + (a.ID || a['이름']), idx % 3);
         var kind = appKind(a), href = appUrl(a), locked = isLocked(a), vis = (a['공개범위'] || '').trim();
@@ -741,9 +753,10 @@
         }
         var ic = el('span', 'app-ico');
         fillIcon(ic, a['아이콘'] || '', a['이름']);
+        if (!tile && v.g === 'photo' && imgUrl(a['배경이미지'])) usePhoto(ic, a);
         if (tile) {   // 사진 타일: 실사 사진을 바탕에 깔고, 사진이 없으면 아이콘 색의 바탕
           card.classList.add((ic.className.match(/\bc-[a-z]+/) || ['c-navy'])[0]);
-          var back = imgUrl(a['배경이미지']);
+          var back = v.g === 'photo' ? imgUrl(a['배경이미지']) : '';
           if (back) {
             var bi = el('img', 'app-photo'); bi.alt = ''; bi.loading = 'lazy'; bi.src = back;
             bi.onerror = function () { this.remove(); };
@@ -773,11 +786,34 @@
         }
         grid.appendChild(cell);
       });
-      if (rowMode) sec2.appendChild(rowSlider(grid)); else sec2.appendChild(grid);
+      if (slide) sec2.appendChild(rowSlider(grid)); else sec2.appendChild(grid);
+      if (limited) {
+        var more = btn(EXPANDED[key] ? '접기 ▲' : '더 보기 (+' + (list.length - v.n) + ') ▼', 'btn sm ghost app-more', function () { EXPANDED[key] = !EXPANDED[key]; renderApps(); });
+        more.setAttribute('aria-expanded', String(!!EXPANDED[key])); sec2.appendChild(more);
+      }
       if (!rowMode && !groups[c].length) sec2.appendChild(btn('＋ 이 카테고리에 앱 추가', 'btn sm ghost cat-empty', function () { openAppForm(null, c); }));
       box.appendChild(sec2);
     });
     box.querySelectorAll('.row-rail').forEach(function (r) { r.dispatchEvent(new Event('scroll')); });
+  }
+  var EXPANDED = {};   // '더 보기'를 눌러 펼친 구역
+  function catView(name) {
+    try { var o = JSON.parse(catInfo(name)['보기'] || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+  // 한 구역에 쓸 모양: 카테고리에 따로 정한 값이 있으면 그 값, 없으면 전체 설정
+  function appView(name, merged) {
+    var s = S(), o = merged ? {} : catView(name);
+    function val(k, key) { return o[k] !== undefined && o[k] !== '' ? o[k] : s[key]; }
+    var m = pick(APPSHAPES, val('m', '앱모양'));
+    var g = o.g || (o.m === 'photo' ? 'photo' : (s['앱그림'] || (m === 'photo' ? 'photo' : 'icon')));
+    return { m: m, g: g, a: o.a || 'grid', c: Math.min(8, Math.max(0, num(val('c', '앱열수'), 0))), n: Math.max(0, num(val('n', '앱개수'), 0)), z: o.z ? iconSize(o.z) : 0 };
+  }
+  // 아이콘 자리에 실사 사진 넣기 (사진을 못 불러오면 아이콘으로 되돌림)
+  function usePhoto(ic, a) {
+    ic.textContent = ''; ic.className = 'app-ico pic';
+    var im = el('img'); im.alt = ''; im.loading = 'lazy'; im.src = imgUrl(a['배경이미지']);
+    im.onerror = function () { ic.textContent = ''; ic.className = 'app-ico'; fillIcon(ic, a['아이콘'] || '', a['이름']); };
+    ic.appendChild(im);
   }
   // 한 줄 배열: 좌우 단추와 밀어 넘기기
   function rowSlider(rail) {
@@ -904,7 +940,7 @@
     in2.appendChild(el('span', 'adminbar-t', EDITING ? '✏️ 항목 편집 중 — 연필은 수정, ▲▼ 는 순서' : '🔧 관리자 모드'));
     var r = el('span', 'adminbar-r');
     r.appendChild(btn('⚙️ 관리 메뉴' + (PENDING ? ' (' + PENDING + ')' : ''), 'btn sm light', openAdminMenu));
-    var ed = btn(EDITING ? '✔ 편집 끝내기' : '✏️ 항목 편집', 'btn sm ' + (EDITING ? 'light' : 'ghost-w'), function () { EDITING = !EDITING; renderAdminChrome(); });
+    var ed = btn(EDITING ? '✔ 편집 끝내기' : '✏️ 항목 편집', 'btn sm ' + (EDITING ? 'light' : 'ghost-w'), function () { EDITING = !EDITING; renderAdminChrome(); renderApps(); });
     ed.setAttribute('aria-pressed', String(EDITING)); r.appendChild(ed);
     r.appendChild(btn('로그아웃', 'btn sm ghost-w', function () { logout(); }));
     in2.appendChild(r); bar.appendChild(in2);
@@ -1188,7 +1224,7 @@
       linkP.hidden = st.type !== 'link'; fileP.hidden = st.type === 'link';
       seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === st.type); b.setAttribute('aria-pressed', String(b.dataset.t === st.type)); });
       fileIn.accept = st.type === 'pdf' ? 'application/pdf,.pdf' : 'image/*';
-      hint.textContent = st.type === 'pdf' ? 'PDF는 10MB 이하만 올릴 수 있습니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.' : '사진은 자동으로 크기가 줄어서 올라갑니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.';
+      hint.textContent = st.type === 'pdf' ? 'PDF는 10MB 이하만 올릴 수 있습니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.' : '📐 권장 크기: 주보·포스터는 1240×1754px(A4 세로), 가로 안내문은 1600×900px. 큰 사진은 자동으로 줄어서 올라갑니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.';
       refresh();
     }
     [['link', '🔗 링크 주소'], ['image', '🖼 이미지 파일'], ['pdf', '📄 PDF 파일']].forEach(function (t) {
@@ -1286,7 +1322,8 @@
   }
 
   /* ---- 앱 / 일정 / 배너 / 설정 입력창 ---- */
-  function openAppForm(a, presetCat) {
+  var APPPHOTO_HINT = '📐 권장 크기 600×370px (가로로 긴 사진). 아이콘 자리에 넣으면 가운데 부분이 보이니 주인공을 가운데에 두세요. 직접 찍었거나 사용 허락을 받은 사진을 올려 주세요.';
+  function openAppForm(a, presetCat, back) {
     var isNew = !a; a = a || (presetCat ? { '카테고리': presetCat } : {});
     formModal(isNew ? '앱 추가' : '앱 수정', [
       { k: '카테고리', f: fCategory(a['카테고리']) },
@@ -1299,7 +1336,7 @@
         ['member-hidden', '교인만 (비회원에게는 아예 보이지 않음)']
       ], '교인 전용으로 하면 비회원에게는 링크·파일 주소가 서버에서 아예 전송되지 않습니다.') },
       { k: '아이콘', f: fIcon('아이콘', a['아이콘'], { upload: true }) },
-      { k: '배경이미지', f: fImage('타일 실사 사진 (선택 · 앱 모양이 [사진 타일]일 때)', a['배경이미지'], { max: 900, hint: '가로로 긴 사진(예: 600×370)이 잘 맞습니다. 직접 찍었거나 사용 허락을 받은 사진을 올려 주세요.' }) },
+      { k: '배경이미지', f: fImage('실사 사진 (선택 · 그림을 [실사이미지]로 할 때)', a['배경이미지'], { max: 900, hint: APPPHOTO_HINT }) },
       { k: '__style', f: fStyle(a) },
       { k: '표시', f: fCheck('화면에 보이기 (끄면 숨겨집니다)', isNew ? true : show(a['표시'])) },
       { k: '새창', f: fCheck('새 창(탭)에서 열기', isNew ? true : show(a['새창'] || 'Y')) }
@@ -1332,7 +1369,8 @@
           return call({ action: 'style', ids: ids, values: { '배경색': st.bg, '투명도': st.op, '글자색': st.tc } }).then(applyData);
         });
       },
-      onDelete: a.ID ? function () { return deleteItem('apps', a.ID); } : null
+      onDelete: a.ID ? function () { return deleteItem('apps', a.ID); } : null,
+      after: back
     });
   }
   // 카테고리 이름 바꾸기 + 상자 색·투명도 (안의 앱은 새 이름으로 자동 이동)
@@ -1403,8 +1441,8 @@
     formModal(isNew ? '배너 추가' : '배너 수정', [
       { k: '제목', f: fText('큰 글씨(제목)', b['제목'], { max: 60 }) },
       { k: '부제', f: fText('작은 글씨(부제)', b['부제'], { max: 100 }) },
-      { k: '이미지', f: fImage('배너 사진 (주간 · 기본)', b['이미지'], { max: 1600 }) },
-      { k: '야간이미지', f: fImage('야간 모드 배너 사진 (선택)', b['야간이미지'], { max: 1600, bg: 'dark', hint: '비워 두면 위의 사진을 야간에도 그대로 씁니다.' }) },
+      { k: '이미지', f: fImage('배너 사진 (주간 · 기본)', b['이미지'], { max: 1600, hint: '📐 권장 크기 1600×600px (가로:세로 8:3). 배너는 모두 같은 크기로 만들어 주세요.' }) },
+      { k: '야간이미지', f: fImage('야간 모드 배너 사진 (선택)', b['야간이미지'], { max: 1600, bg: 'dark', hint: '📐 권장 크기 1600×600px (주간 배너와 같게). 비워 두면 위의 사진을 야간에도 그대로 씁니다.' }) },
       { k: '링크', f: fText('눌렀을 때 이동할 주소 (선택)', b['링크'], { kind: 'url', ph: 'https://...' }) },
       { k: '시작일', f: fDate('보이기 시작하는 날 (선택)', b['시작일']) },
       { k: '종료일', f: fDate('끝나는 날 (선택)', b['종료일'], { hint: '비워 두면 계속 보입니다.' }) },
@@ -1714,8 +1752,8 @@
   function openLogoForm() {
     var s = S();
     formModal('로고 설정', [
-      { k: '로고', f: fImage('주간(밝은 화면) 로고', s['로고'], { max: 800, bg: 'light', hint: '비워 두면 기본 한빛은혜교회 로고를 씁니다.' }) },
-      { k: '야간로고', f: fImage('야간(어두운 화면) 로고', s['야간로고'], { max: 800, bg: 'dark', hint: '비워 두면 주간 로고의 색을 자동으로 반전해서 보여 줍니다. (글씨는 밝게, 별 색은 그대로) 직접 만든 야간용 로고가 있으면 올려 주세요.' }) }
+      { k: '로고', f: fImage('주간(밝은 화면) 로고', s['로고'], { max: 800, bg: 'light', hint: '📐 권장 크기 가로 600×160px 안팎, 배경이 투명한 PNG. 비워 두면 기본 한빛은혜교회 로고를 씁니다.' }) },
+      { k: '야간로고', f: fImage('야간(어두운 화면) 로고', s['야간로고'], { max: 800, bg: 'dark', hint: '📐 권장 크기 가로 600×160px 안팎, 배경이 투명한 PNG. 비워 두면 주간 로고의 색을 자동으로 반전해서 보여 줍니다. (글씨는 밝게, 별 색은 그대로) 직접 만든 야간용 로고가 있으면 올려 주세요.' }) }
     ], {
       note: '배경이 투명한 PNG, 가로로 긴 로고가 가장 깔끔합니다. 저장한 뒤 위쪽 주간/야간 버튼을 눌러 두 화면을 모두 확인해 보세요.',
       onSave: function (v) { return saveSettings({ '로고': v['로고'], '야간로고': v['야간로고'] }); }
@@ -2031,8 +2069,7 @@
   }
   function applyDecor(s) {
     ICONSTYLE = pick(ICONSTYLES, s['아이콘스타일']);
-    var box = $('apps'), shape = pick(APPSHAPES, s['앱모양']);
-    APPSHAPES.forEach(function (x) { box.classList.toggle('shape-' + x[0], x[0] === shape); });
+    var box = $('apps');
     box.classList.toggle('arr-row', (s['앱배열'] || '') === 'row');
     ICONSTYLES.forEach(function (x) { box.classList.toggle('ico-' + x[0], x[0] === ICONSTYLE); });
     box.style.setProperty('--ik', iconSize(s['아이콘크기']) / 100);
@@ -2042,7 +2079,7 @@
     var cur = parseIcon(val), st = { name: cur ? cur.name : '', color: cur ? cur.color : '' };
     var w = el('div', 'mf'); w.appendChild(el('span', 'mf-l', label));
     var grid = el('div', 'icon-grid'), colors = el('div', 'icon-colors');
-    var custom = fImage(o.upload ? '또는 직접 올린 사진 · 이모지 (넣으면 위 선택 대신 사용)' : '또는 이모지 직접 입력', cur ? '' : (val || ''), { noUpload: !o.upload, max: 256 });
+    var custom = fImage(o.upload ? '또는 직접 올린 사진 · 이모지 (넣으면 위 선택 대신 사용)' : '또는 이모지 직접 입력', cur ? '' : (val || ''), { noUpload: !o.upload, max: 256, hint: o.upload ? '📐 권장 크기 256×256px 정사각형, 배경이 투명한 PNG.' : '' });
     var input = custom.node.querySelector('input[type=text]'); input.placeholder = '비워 두면 위에서 고른 아이콘';
     function mark() {
       grid.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', !input.value && b.dataset.n === st.name); b.setAttribute('aria-pressed', String(b.classList.contains('on'))); });
@@ -2101,20 +2138,133 @@
     mark(); w.appendChild(lab); w.appendChild(r); w.appendChild(pv);
     return { node: w, get: function () { return String(r.value); } };
   }
-  function openDecorForm() {
-    var s = S();
-    formModal('앱 모양 · 배열', [
-      { k: '앱모양', f: choiceField('앱 상자 모양', APPSHAPES, pick(APPSHAPES, s['앱모양']), 'shapes') },
+  var APPPICS = [['icon', '아이콘', '그림 아이콘으로 표시'], ['photo', '실사이미지', '앱마다 올린 사진으로 표시']];
+  var COLOPTS = [['0', '자동 (화면에 맞춤)'], ['1', '1개'], ['2', '2개'], ['3', '3개'], ['4', '4개'], ['5', '5개'], ['6', '6개'], ['8', '8개']];
+  var CNTOPTS = [['0', '모두 보이기'], ['2', '2개'], ['3', '3개'], ['4', '4개'], ['6', '6개'], ['8', '8개'], ['9', '9개'], ['10', '10개'], ['12', '12개'], ['15', '15개'], ['20', '20개']];
+  // 앱별 그림: 사진을 바로 올리거나, 그 앱의 수정 창을 열기
+  function appPicList(only, back) {
+    var w = el('div', 'mf'); w.appendChild(el('span', 'mf-l', '앱별 그림 바꾸기 (아이콘 · 실사 사진)'));
+    var box = el('div', 'al'); w.appendChild(box);
+    w.appendChild(el('small', 'mf-h', APPPHOTO_HINT + ' 여기서 올린 사진은 바로 저장됩니다.'));
+    function savePhoto(a, url) {
+      return saveItem('apps', { ID: a.ID, '배경이미지': url }).then(function () {
+        var now = (DATA.apps || []).filter(function (x) { return x.ID === a.ID; })[0] || {};
+        if ((now['배경이미지'] || '') !== url) throw new Error('저장되지 않았습니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.');
+        toast(url ? '사진을 저장했습니다.' : '사진을 지웠습니다.');
+      });
+    }
+    function draw() {
+      box.textContent = '';
+      var apps = APPS.filter(function (a) { return only === undefined || a._cat === only; });
+      if (!apps.length) box.appendChild(el('p', 'empty', '앱이 없습니다.'));
+      apps.forEach(function (a) {
+        var row = el('div', 'al-row'), th = el('span', 'al-thumb'), url = imgUrl(a['배경이미지']);
+        if (url) { var im = el('img'); im.alt = ''; im.src = url; th.appendChild(im); }
+        else { var ic = el('span', 'app-ico'); fillIcon(ic, a['아이콘'] || '', a['이름']); th.appendChild(ic); }
+        var tx = el('div', 'al-tx'); tx.appendChild(el('strong', null, a['이름'])); tx.appendChild(el('small', null, a._cat + (url ? ' · 사진 있음' : ' · 사진 없음')));
+        var tl = el('div', 'al-tools'), file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+        var up = btn('📷 사진', 'btn sm', function () { file.click(); });
+        file.addEventListener('change', function () {
+          var f = file.files[0]; if (!f) return;
+          up.disabled = true; up.textContent = '올리는 중…'; busy(true);
+          uploadImage(f, 900).then(function (u) { return savePhoto(a, u); })
+            .catch(function (e) { toast(e.message, 'err'); })
+            .then(function () { busy(false); draw(); });
+        });
+        tl.appendChild(up); tl.appendChild(file);
+        if (url) tl.appendChild(btn('지우기', 'btn sm ghost', function () {
+          busy(true); savePhoto(a, '').catch(function (e) { toast(e.message, 'err'); }).then(function () { busy(false); draw(); });
+        }));
+        tl.appendChild(btn('✏️ 아이콘', 'btn sm ghost', function () { var go = back(); openAppForm(a, null, go); }));
+        if (!a.ID) up.disabled = true;
+        row.appendChild(th); row.appendChild(tx); row.appendChild(tl); box.appendChild(row);
+      });
+    }
+    draw();
+    return { node: w, get: function () { return ''; } };
+  }
+  // 카테고리마다 따로 정하는 칸
+  function catViewList(back) {
+    var w = el('div', 'mf'); w.appendChild(el('span', 'mf-l', '카테고리별로 따로 정하기'));
+    var box = el('div', 'al'); w.appendChild(box);
+    ALLCATS.forEach(function (c) {
+      var own = Object.keys(catView(c)).length > 0;
+      var row = el('div', 'al-row'), tx = el('div', 'al-tx');
+      tx.appendChild(el('strong', null, c)); tx.appendChild(el('small', null, own ? '따로 정함' : '전체 설정을 따름'));
+      var tl = el('div', 'al-tools');
+      tl.appendChild(btn('🎨 모양 설정', 'btn sm ' + (own ? '' : 'ghost'), function () { var go = back(); openCatViewForm(c, go); }));
+      row.appendChild(tx); row.appendChild(tl); box.appendChild(row);
+    });
+    w.appendChild(el('small', 'mf-h', '배열이 [카테고리별]일 때 적용됩니다. [한 줄 넘기기]는 카테고리 구분 없이 전체 설정을 씁니다.'));
+    return { node: w, get: function () { return ''; } };
+  }
+  function openDecorForm(draft) {
+    var s = {}, now = S(); Object.keys(now).forEach(function (k) { s[k] = now[k]; });
+    if (draft && draft.nodeType === undefined && !draft.type) Object.keys(draft).forEach(function (k) { s[k] = draft[k]; });
+    var shape = pick(APPSHAPES, s['앱모양']);
+    var fields = [
+      { k: '앱모양', f: choiceField('앱 상자 모양', APPSHAPES, shape, 'shapes') },
+      { k: '앱그림', f: choiceField('그림', APPPICS, s['앱그림'] || (shape === 'photo' ? 'photo' : 'icon'), 'pics') },
       { k: '앱배열', f: choiceField('배열', APPLAYOUTS, pick(APPLAYOUTS, s['앱배열']), 'layouts') },
-      { k: '아이콘스타일', f: choiceField('아이콘 꾸밈 (사진 타일에서는 흰색)', ICONSTYLES, pick(ICONSTYLES, s['아이콘스타일']), 'styles') },
+      { k: '앱열수', f: fSelect('한 줄에 놓을 개수', String(num(s['앱열수'], 0)), COLOPTS, '좁은 화면(휴대폰)에서는 알아서 줄어듭니다.') },
+      { k: '앱개수', f: fSelect('카테고리마다 처음 보여 줄 개수', String(num(s['앱개수'], 0)), CNTOPTS, '넘치는 앱은 [더 보기]를 누르면 나옵니다.') },
       { k: '아이콘크기', f: sizeField(iconSize(s['아이콘크기'])) },
+      { k: '아이콘스타일', f: choiceField('아이콘 꾸밈 (아이콘일 때 · 사진 타일에서는 흰색)', ICONSTYLES, pick(ICONSTYLES, s['아이콘스타일']), 'styles') },
       { k: '앱영문제목', f: fText('앱 영역 큰 영문 제목 (선택)', s['앱영문제목'], { max: 30, ph: '예) ONLINE SERVICE' }) },
       { k: '앱한글제목', f: fText('앱 영역 작은 한글 제목 (선택)', s['앱한글제목'], { max: 30, ph: '예) 한빛은혜 온라인서비스' }) }
-    ], {
-      note: '사진 타일의 실사 사진과 아이콘은 [✏️ 항목 편집]을 켠 뒤 각 앱의 연필 버튼에서 넣습니다.',
-      onSave: function (v) { return saveChecked(v); }
+    ];
+    // 다른 창에 다녀와도 아직 저장하지 않은 선택이 남도록
+    function keep() {
+      var d = {}; fields.forEach(function (x) { if (x.k.charAt(0) !== '_') d[x.k] = x.f.get(); });
+      return function () { openDecorForm(d); };
+    }
+    var pics = appPicList(undefined, keep);
+    fields.push({ k: '__cats', f: catViewList(keep) });
+    fields.push({ k: '__pics', f: pics });
+    // [사진 타일]이나 [실사이미지]를 고르면 앱별 사진 칸을 바로 보여 줌
+    fields[0].f.node.addEventListener('click', function (e) {
+      var b = e.target.closest('.choice-b'); if (!b || b.dataset.v !== 'photo') return;
+      var p = fields[1].f.node.querySelector('[data-v=photo]'); p.click();
+    });
+    fields[1].f.node.addEventListener('click', function (e) {
+      var b = e.target.closest('.choice-b'); if (b && b.dataset.v === 'photo') pics.node.scrollIntoView({ block: 'start', behavior: MOTION ? 'smooth' : 'auto' });
+    });
+    formModal('앱 모양 · 배열', fields, {
+      onSave: function (v) { delete v.__cats; delete v.__pics; EXPANDED = {}; return saveChecked(v); }
     });
     modalClose = function () { if (DATA) applyDecor(S()); };
+  }
+  function openCatViewForm(name, back, draft) {
+    var o = draft || catView(name), info = catInfo(name), FOLLOW = ['', '전체 설정 따름'];
+    function opts(list) { return [FOLLOW].concat(list.map(function (x) { return [x[0], x[1]]; })); }
+    function sel(label, k, list, hint) { return { k: k, f: fSelect(label, o[k] === undefined ? '' : String(o[k]), opts(list), hint) }; }
+    var fields = [
+      sel('앱 상자 모양', 'm', APPSHAPES),
+      sel('그림', 'g', APPPICS),
+      sel('배열', 'a', [['grid', '격자 (여러 줄)'], ['row', '한 줄 넘기기']]),
+      sel('한 줄에 놓을 개수', 'c', COLOPTS, '좁은 화면(휴대폰)에서는 알아서 줄어듭니다.'),
+      sel('처음 보여 줄 개수', 'n', CNTOPTS),
+      sel('크기', 'z', [['70', '70% (아주 작게)'], ['85', '85% (작게)'], ['100', '100% (보통)'], ['115', '115% (크게)'], ['130', '130% (아주 크게)']], '목록형은 글자와 칸 높이도 함께 바뀝니다.')
+    ];
+    function keep() {
+      var d = {}; fields.forEach(function (x) { d[x.k] = x.f.get(); });
+      return function () { openCatViewForm(name, back, d); };
+    }
+    fields.push({ k: '__pics', f: appPicList(name, keep) });
+    formModal('“' + name + '” 모양', fields, {
+      note: (S()['앱배열'] || '') === 'row' ? '⚠️ 지금 전체 배열이 [한 줄 넘기기]라서 카테고리별 설정이 보이지 않습니다. [관리 메뉴 → 앱 모양 · 배열]에서 [카테고리별]로 바꿔 주세요.' : '',
+      onSave: function (v) {
+        delete v.__pics;
+        var view = {}; Object.keys(v).forEach(function (k) { if (v[k] !== '') view[k] = v[k]; });
+        var json = Object.keys(view).length ? JSON.stringify(view) : '';
+        EXPANDED = {};
+        return call({ action: 'catSave', name: name, values: { '이름': name, '배경색': info['배경색'] || '', '투명도': info['투명도'] || '', '글자색': info['글자색'] || '', '보기': json } })
+          .then(applyData).then(function () {
+            if (json && !catInfo(name)['보기']) throw new Error('저장되지 않았습니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.');
+          });
+      },
+      after: back
+    });
   }
 
   /* ================= 카테고리 관리: 추가 · 이름 · 삭제 ================= */
