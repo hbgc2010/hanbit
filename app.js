@@ -56,9 +56,9 @@
   function isEmoji(s) { return !!s && !/^https?:|^\.?\.?\//.test(s) && s.length <= 12; }
   function byOrder(a, b) { return num(a['순서'], 999) - num(b['순서'], 999); }
   // 앱을 눌렀을 때 열리는 것: link(링크 주소) / image(이미지 파일) / pdf(PDF 파일) / board(주보 게시판)
-  function appKind(a) { var k = (a['종류'] || '').trim(); return (k === 'image' || k === 'pdf' || k === 'board' || k === 'sermon') ? k : 'link'; }
+  function appKind(a) { var k = (a['종류'] || '').trim(); return (k === 'image' || k === 'pdf' || k === 'board' || k === 'sermon' || k === 'give') ? k : 'link'; }
   function isLocked(a) { return a.locked === '1' || a.locked === 1 || a.locked === true; }
-  function appUrl(a) { var k = appKind(a); return k === 'link' ? safeUrl(a['링크']) : (k === 'board' ? '#bulletin' : k === 'sermon' ? '#sermon' : safeUrl(a['파일'])); }
+  function appUrl(a) { var k = appKind(a); return k === 'link' ? safeUrl(a['링크']) : (k === 'board' ? '#bulletin' : k === 'sermon' ? '#sermon' : k === 'give' ? '#give' : safeUrl(a['파일'])); }
   function driveId(u) { var m = (u || '').match(/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?[^#]*id=)([\w-]+)/); return m ? m[1] : ''; }
 
   var toastTimer;
@@ -126,7 +126,7 @@
   var ICON_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort(function (a, b) { return b.length - a.length; })
     .map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')\\uFE0F?', 'g');
   // 사용자가 쓴 글(앱 이름·카테고리 이름 등)은 건드리지 않고, 화면의 도구·표시·아이콘 영역만 바꿉니다.
-  var ICON_SCOPE = '.bd-head, .bd-btns, .bd-thumb, .bd-nav, .bd-mode, .bd-main, .bd-minfo, .sm-main, .sm-thumb, .sm-sec, .top, .adminbar, .member-row, .foot, .tabbar, .modal, .toast, .sec-tools, .app-ico, .dd-ico, .app-vis, .app-kind, .cell-tools, .badge, .inapp-bar, .totop, .mv';
+  var ICON_SCOPE = '.bd-head, .bd-btns, .bd-thumb, .bd-nav, .bd-mode, .bd-main, .bd-minfo, .sm-main, .sm-thumb, .sm-sec, .gv-body, .gv-note, .top, .adminbar, .member-row, .foot, .tabbar, .modal, .toast, .sec-tools, .app-ico, .dd-ico, .app-vis, .app-kind, .cell-tools, .badge, .inapp-bar, .totop, .mv';
   function iconEl(name) {
     var sp = document.createElement('span');
     sp.className = 'ic ic-' + name; sp.setAttribute('aria-hidden', 'true');
@@ -752,6 +752,8 @@
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openBoard(); });
         } else if (kind === 'sermon') {   // 설교 영상 페이지
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openSermons(); });
+        } else if (kind === 'give') {   // 온라인 헌금 페이지
+          card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openGive(); });
         } else {   // 이미지/PDF: 화면 안의 보기 창으로 열기 (Ctrl·Shift 클릭이나 길게 누르기는 브라우저 기본 동작)
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openViewer(a); });
         }
@@ -933,6 +935,7 @@
   var EDITING = false;   // 항목마다 붙는 연필·화살표는 '항목 편집'을 켰을 때만 보임
   function renderAdminChrome() {
     if (BD && BD.root) paintBoard();
+    if (GV && GV.root && GV.adm !== ADMIN) paintGive();
     if (SM && SM.root && SM.adm !== ADMIN) paintSermons(true);   // 게시판이 열려 있으면 관리자 단추(올리기·수정)도 맞춰 바꿈
     var bar = $('adminBar'), link = $('adminLink');
     link.hidden = !API || ADMIN;
@@ -959,6 +962,7 @@
       ['교회 앱', [['＋', '앱 추가', function () { openAppForm(null); }], ['🎨', '앱 모양 · 배열', openDecorForm], ['🗂', '카테고리 관리', openCategoryManager]]],
       ['주보', [['📰', '주보 올리기', function () { openBulletinForm(null); }], ['📋', '주보 게시판 열기', function () { openBoard(); }]]],
       ['설교 영상', [['🎬', '설교 올리기', function () { openSermonForm(null); }], ['📺', '설교 영상 페이지 열기', function () { openSermons(); }]]],
+      ['온라인 헌금', [['💝', '헌금 안내 고치기', function () { openGiveForm(); }], ['📄', '온라인 헌금 페이지 열기', function () { openGive(); }]]],
       ['교회 일정', [['＋', '일정 추가', function () { openDdayForm(null); }], ['📆', '구글 캘린더', openGcalForm]]],
       ['사진 · 지도', [['📷', '사진첩 연결', openPhotoForm], ['📍', '오시는 길', openMapForm]]],
       ['교인', [['👥', '교인 관리' + (PENDING ? ' (' + PENDING + ')' : ''), openMemberManager]]]
@@ -1231,13 +1235,13 @@
     var boardP = el('div', 'fpanel');
     var BOARD_NOTE = '📰 이 앱을 누르면 [주보 게시판] 페이지가 열립니다. 주보 사진·PDF와 짧은 글은 게시판 안의 [＋ 주보 올리기] 버튼으로 올립니다. (게시판의 글은 로그인하지 않은 방문자도 볼 수 있습니다.)';
     function apply() {
-      linkP.hidden = st.type !== 'link'; fileP.hidden = st.type !== 'image' && st.type !== 'pdf'; boardP.hidden = st.type !== 'board' && st.type !== 'sermon'; boardP.textContent = ''; boardP.appendChild(el('p', 'mf-note', st.type === 'sermon' ? '🎬 이 앱을 누르면 [설교 영상] 페이지가 열립니다. 영상은 유튜브 주소만 붙여 넣으면 되고, 페이지 안의 [＋ 설교 올리기] 버튼으로 올립니다. 위에는 늘 최신 주일설교가, 아래에는 새벽예배·수요예배가 작은 그림으로 나옵니다. (누구나 볼 수 있습니다.)' : BOARD_NOTE));
+      linkP.hidden = st.type !== 'link'; fileP.hidden = st.type !== 'image' && st.type !== 'pdf'; boardP.hidden = st.type !== 'board' && st.type !== 'sermon' && st.type !== 'give'; boardP.textContent = ''; boardP.appendChild(el('p', 'mf-note', st.type === 'give' ? '💝 이 앱을 누르면 [온라인 헌금] 페이지가 열립니다. 교회 계좌와 안내 문구가 나오고, 문구와 계좌는 관리자 메뉴의 [온라인 헌금 → 헌금 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'sermon' ? '🎬 이 앱을 누르면 [설교 영상] 페이지가 열립니다. 영상은 유튜브 주소만 붙여 넣으면 되고, 페이지 안의 [＋ 설교 올리기] 버튼으로 올립니다. 위에는 늘 최신 주일설교가, 아래에는 새벽예배·수요예배가 작은 그림으로 나옵니다. (누구나 볼 수 있습니다.)' : BOARD_NOTE));
       seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === st.type); b.setAttribute('aria-pressed', String(b.dataset.t === st.type)); });
       fileIn.accept = st.type === 'pdf' ? 'application/pdf,.pdf' : 'image/*';
       hint.textContent = st.type === 'pdf' ? 'PDF는 10MB 이하만 올릴 수 있습니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.' : '📐 권장 크기: 주보·포스터는 1240×1754px(A4 세로), 가로 안내문은 1600×900px. 큰 사진은 자동으로 줄어서 올라갑니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.';
       refresh();
     }
-    [['link', '🔗 링크 주소'], ['image', '🖼 이미지 파일'], ['pdf', '📄 PDF 파일'], ['board', '📰 주보 게시판'], ['sermon', '🎬 설교 영상']].forEach(function (t) {
+    [['link', '🔗 링크 주소'], ['image', '🖼 이미지 파일'], ['pdf', '📄 PDF 파일'], ['board', '📰 주보 게시판'], ['sermon', '🎬 설교 영상'], ['give', '💝 온라인 헌금']].forEach(function (t) {
       var b = el('button', null, t[1]); b.type = 'button';
       b.addEventListener('click', function () {
         if (st.type !== 'link' && t[0] !== 'link' && st.type !== t[0]) { st.file = ''; st.fname = ''; urlIn.value = ''; }   // 이미지 ↔ PDF 로 바꾸면 올린 파일을 비움
@@ -1357,7 +1361,7 @@
           if (!t.link) return '연결할 주소(링크)를 입력해 주세요.';
           if (!/^https?:\/\//i.test(t.link) && /^[^\s\/:]+\.[^\s\/]+/.test(t.link)) t.link = 'https://' + t.link;
           if (!/^https?:\/\/\S+$/i.test(t.link)) return '연결할 주소는 https:// 로 시작하는 인터넷 주소여야 합니다.';
-        } else if (t.type !== 'board' && t.type !== 'sermon') {
+        } else if (t.type !== 'board' && t.type !== 'sermon' && t.type !== 'give') {
           if (!t.file) return (t.type === 'pdf' ? 'PDF' : '이미지') + ' 파일을 올리거나 파일 주소를 입력해 주세요.';
           if (!/^(https?:\/\/\S+|assets\/\S+)$/i.test(t.file)) return '파일 주소는 https:// 또는 assets/ 로 시작해야 합니다.';
         }
@@ -1365,7 +1369,7 @@
       onSave: function (v) {
         var t = v.__target; delete v.__target;
         var isLink = t.type === 'link';
-        var isBoard = t.type === 'board' || t.type === 'sermon';
+        var isBoard = t.type === 'board' || t.type === 'sermon' || t.type === 'give';
         v['종류'] = isLink ? '' : t.type; v['링크'] = isLink ? t.link : ''; v['파일'] = (isLink || isBoard) ? '' : t.file; v['파일명'] = (isLink || isBoard) ? '' : (t.fname || '');
         var st = v.__style; delete v.__style;
         v['배경색'] = st.bg; v['투명도'] = st.op; v['글자색'] = st.tc;
@@ -3205,6 +3209,150 @@
   }
   if (location.hash === '#sermon') openSermons(true);
 
+  /* ================= 온라인 헌금 ================= */
+  // 앱의 [누르면 열리는 것]을 '온라인 헌금'으로 하면 이 페이지가 열립니다.
+  // 문구와 계좌는 구글시트 '설정' 탭의 '헌금안내' 한 칸에 저장되며, 관리자가 [헌금 안내 고치기]로 바꿉니다.
+  var GV = { root: null, base: false, closing: false, key: null, adm: false };
+  var GV_DEF = {
+    head: '감사함으로 드리는 헌금',
+    intro: '하나님께서 주신 모든 것에 감사하며 정성껏 드리는 헌금입니다.\n예배에 함께하지 못하시거나 멀리 계실 때에도 아래 계좌로 마음을 드릴 수 있습니다.',
+    bank: '새마을금고', num: '9002-1585-5439-4', holder: '한빛은혜교회',
+    verse: '각각 그 마음에 정한 대로 할 것이요 인색함으로나 억지로 하지 말지니 하나님은 즐겨 내는 자를 사랑하시느니라',
+    ref: '고린도후서 9:7',
+    notes: '송금하실 때 보내는 분 이름과 헌금 종류를 함께 적어 주세요. 예) 홍길동 십일조, 홍길동 감사\n헌금 종류: 십일조 · 감사헌금 · 주정헌금 · 선교헌금 · 건축헌금 등\n계좌번호를 꼭 확인하신 뒤 송금해 주세요.'
+  };
+  function gvCfg() {
+    var o = {}; try { o = JSON.parse(S()['헌금안내'] || '{}') || {}; } catch (e) { o = {}; }
+    var c = {};
+    Object.keys(GV_DEF).forEach(function (k) { c[k] = (typeof o[k] === 'string' && (o[k].trim() || (k !== 'bank' && k !== 'num' && k !== 'holder' && k !== 'head'))) ? o[k] : GV_DEF[k]; });
+    return c;
+  }
+  function gvLines(s) { return String(s || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function gvCopy(text, okMsg) {
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        var ok = document.execCommand('copy'); ta.remove();
+        if (ok) toast(okMsg); else toast('복사하지 못했습니다. 계좌번호를 길게 눌러 복사해 주세요.', 'err');
+      } catch (e) { toast('복사하지 못했습니다. 계좌번호를 길게 눌러 복사해 주세요.', 'err'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(okMsg); }).catch(fallback);
+    else fallback();
+  }
+
+  function openGive(fromHash) {
+    if (GV.root) return;
+    var r = el('div', 'bd gv'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '온라인 헌금');
+    var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
+    var back = btn('‹ 홈으로', 'bd-back', requestCloseGive);
+    var ttl = el('h2', 'bd-title', '💝 ' + appNameOf('give', '온라인 헌금')), act = el('span', 'bd-btns'); act.id = 'gvAct'; ttl.id = 'gvTitle';
+    hin.appendChild(back); hin.appendChild(ttl); hin.appendChild(act); head.appendChild(hin);
+    var body = el('div', 'bd-body'); body.id = 'gvBody';
+    r.appendChild(head); r.appendChild(body);
+    document.body.appendChild(r); document.body.classList.add('bd-open');
+    GV.root = r; GV.base = false; GV.closing = false;
+    try {
+      if (fromHash) history.replaceState({ gv: 1 }, '', '#give');
+      else { history.pushState({ gv: 1 }, '', '#give'); GV.base = true; }
+    } catch (e) { }
+    GV.key = function (e) { if (e.key === 'Escape' && !modalEl) requestCloseGive(); };
+    document.addEventListener('keydown', GV.key);
+    paintGive();
+  }
+  function closeGive() {
+    if (!GV.root) return;
+    document.removeEventListener('keydown', GV.key);
+    GV.root.remove(); GV.root = null; GV.closing = false; GV.base = false;
+    document.body.classList.remove('bd-open');
+    if (location.hash === '#give') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+  }
+  function requestCloseGive() {
+    if (GV.base) { GV.closing = true; history.go(-1); setTimeout(function () { if (GV.root && GV.closing) closeGive(); }, 400); }
+    else closeGive();
+  }
+  window.addEventListener('popstate', function () {
+    if (!GV.root) { if (location.hash === '#give') openGive(true); return; }
+    var s = history.state;
+    if (GV.closing || !s || !s.gv) closeGive();
+  });
+
+  function paintGive() {
+    var r = GV.root; if (!r) return;
+    GV.adm = ADMIN;
+    var nm = appNameOf('give', '온라인 헌금'); $('gvTitle').textContent = '💝 ' + nm; r.setAttribute('aria-label', nm);
+    var act = $('gvAct'); act.textContent = '';
+    if (ADMIN) act.appendChild(btn('✏️ 내용 고치기', 'btn sm', function () { openGiveForm(); }));
+    var body = $('gvBody'), y = body.scrollTop;
+    body.textContent = '';
+    var c = gvCfg(), wrap = el('div', 'bd-wrap gv-body');
+    var hero = el('section', 'gv-hero');
+    hero.appendChild(el('h3', 'gv-h', c.head));
+    gvLines(c.intro).forEach(function (l) { hero.appendChild(el('p', 'gv-p', l)); });
+    wrap.appendChild(hero);
+
+    var card = el('section', 'gv-card'); card.setAttribute('aria-label', '교회 계좌');
+    card.appendChild(el('p', 'gv-cl', '교회 계좌'));
+    card.appendChild(el('p', 'gv-bank', c.bank));
+    card.appendChild(el('p', 'gv-num', c.num));
+    card.appendChild(el('p', 'gv-holder', '예금주  ' + c.holder));
+    var bs = el('div', 'gv-btns');
+    bs.appendChild(btn('계좌번호 복사', 'btn', function () { gvCopy(c.num.replace(/\D/g, ''), '계좌번호를 복사했습니다. (숫자만)'); }));
+    bs.appendChild(btn('은행·예금주까지 복사', 'btn ghost', function () { gvCopy(c.bank + ' ' + c.num + ' 예금주: ' + c.holder, '계좌 안내를 복사했습니다.'); }));
+    card.appendChild(bs);
+    wrap.appendChild(card);
+
+    if (c.verse.trim()) {
+      var q = el('blockquote', 'gv-verse'); q.appendChild(el('p', '', c.verse.trim()));
+      if (c.ref.trim()) q.appendChild(el('cite', '', '— ' + c.ref.trim()));
+      wrap.appendChild(q);
+    }
+    var ns = gvLines(c.notes);
+    if (ns.length) {
+      var box = el('section', 'gv-notes'); box.appendChild(el('h4', 'gv-nh', '헌금하실 때 안내'));
+      var ul = el('ul'); ns.forEach(function (n) { ul.appendChild(el('li', '', n)); }); box.appendChild(ul);
+      var tel = String(S()['교회전화'] || '').replace(/^'/, '').trim();
+      if (/^[0-9+\-() ]{7,20}$/.test(tel)) { var a = el('a', 'gv-tel', '☎ 문의 ' + tel); a.href = 'tel:' + tel.replace(/[^0-9+]/g, ''); box.appendChild(a); }
+      wrap.appendChild(box);
+    }
+    body.appendChild(wrap);
+    body.scrollTop = y;
+  }
+
+  function saveGive(value) {
+    return saveSettings({ '헌금안내': value }).then(function (j) {
+      // 예전 버전의 Code.gs 는 '헌금안내'를 모른 채 '성공'으로 답하므로, 실제로 저장되었는지 확인합니다.
+      if (value && (S()['헌금안내'] || '') !== value) throw new Error('저장되지 않았습니다. Apps Script에 새 Code.gs를 붙여넣고 [배포 관리 → 새 버전]으로 다시 배포해 주세요.');
+      return j;
+    });
+  }
+  function openGiveForm() {
+    var c = gvCfg();
+    var head = fText('제목 문구', c.head, { req: true, max: 60, ph: '예) 감사함으로 드리는 헌금' });
+    var intro = fArea('안내 글', c.intro, { rows: 4, max: 500, hint: '줄을 바꾸면 문단이 나뉩니다.' });
+    var bank = fText('은행', c.bank, { req: true, max: 30, ph: '예) 새마을금고' });
+    var num = fText('계좌번호', c.num, { req: true, max: 40, ph: '예) 9002-1585-5439-4', hint: '하이픈(-)은 넣어도 되고 빼도 됩니다. 신중하게 확인해 주세요.' });
+    var holder = fText('예금주', c.holder, { req: true, max: 30 });
+    var verse = fArea('말씀 (선택)', c.verse, { rows: 3, max: 300, hint: '비워 두면 말씀 칸이 나오지 않습니다.' });
+    var ref = fText('말씀 출처 (선택)', c.ref, { max: 40, ph: '예) 고린도후서 9:7' });
+    var notes = fArea('안내 사항 (선택)', c.notes, { rows: 6, max: 800, hint: '한 줄에 하나씩 쓰면 목록으로 나옵니다. 비워 두면 안내 칸이 나오지 않습니다.' });
+    var reset = btn('처음 문구로', 'btn ghost', function () {
+      if (!confirm('안내 문구와 계좌를 처음 상태로 되돌릴까요?')) return;
+      busy(true); saveGive('').then(function () { busy(false); closeModal(); toast('처음 문구로 되돌렸습니다.'); if (GV.root) paintGive(); })
+        .catch(function (e) { busy(false); toast(e.message || '저장하지 못했습니다.', 'err'); });
+    });
+    formModal('온라인 헌금 안내 고치기', [
+      { k: 'head', f: head }, { k: 'intro', f: intro }, { k: 'bank', f: bank }, { k: 'num', f: num }, { k: 'holder', f: holder },
+      { k: 'verse', f: verse }, { k: 'ref', f: ref }, { k: 'notes', f: notes }
+    ], {
+      submitLabel: '저장', successMsg: '헌금 안내를 저장했습니다.', extra: [reset],
+      note: '👀 저장하면 온라인 헌금 페이지에 바로 반영됩니다. 계좌번호는 한 글자라도 틀리면 헌금이 다른 곳으로 가니, 저장 전에 꼭 다시 확인해 주세요.',
+      validate: function (x) { if (!/^[0-9][0-9\- ]{4,38}[0-9]$/.test(x.num)) return '계좌번호는 숫자와 하이픈(-)만 입력해 주세요.'; },
+      onSave: function (x) { return saveGive(JSON.stringify(x)); },
+      onDone: function () { if (!GV.root) openGive(); else paintGive(); }
+    });
+  }
+  if (location.hash === '#give') openGive(true);
   // 고정 영역도 스크롤하면 부드럽게 나타나게
   reveal($('bannerSec'), 'sec:banner', 0);
   reveal($('mottoSec'), 'sec:motto', 0);
