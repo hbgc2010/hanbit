@@ -339,6 +339,7 @@
     if (DATA && DATA.settings) {
       renderHeader(S());
       renderMotto(S());
+      if (typeof AB !== 'undefined' && AB.root) paintAbout(true);
       if ((DATA.banners || []).some(function (b) { return b['야간이미지']; })) renderBanners(DATA.banners || [], S());
     }
   }
@@ -3827,14 +3828,15 @@
   // 앱의 [누르면 열리는 것]을 '교회 소개'로 하면 열립니다. 위쪽에 카테고리(담임목사 · 섬기는 분 …)가 나오고,
   // 고른 카테고리는 밑줄로 표시되며 안에는 이미지(와 짧은 글)가 나옵니다. 내용은 시트 '설정' 탭의 '교회소개' 한 칸에 저장됩니다.
   var AB = { root: null, cur: 0, base: false, closing: false, key: null, adm: false };
-  var AB_DEF = [{ n: '담임목사', t: '', imgs: [] }, { n: '섬기는 분', t: '', imgs: [] }];
+  var AB_DEF = [{ n: '담임목사', t: '', imgs: [], imgsN: [] }, { n: '섬기는 분', t: '', imgs: [], imgsN: [] }];
   function abTabs() {
     var o = null; try { o = JSON.parse(S()['교회소개'] || 'null'); } catch (e) { o = null; }
-    if (!o || !Array.isArray(o.tabs)) return AB_DEF.map(function (x) { return { n: x.n, t: '', imgs: [] }; });
+    if (!o || !Array.isArray(o.tabs)) return AB_DEF.map(function (x) { return { n: x.n, t: '', imgs: [], imgsN: [] }; });
+    function urls(a) { return (Array.isArray(a) ? a : []).filter(function (u) { return typeof u === 'string' && u.trim(); }).slice(0, 20); }
     var l = o.tabs.filter(function (x) { return x && typeof x.n === 'string' && x.n.trim(); }).slice(0, 12).map(function (x) {
-      return { n: x.n.trim().slice(0, 30), t: typeof x.t === 'string' ? x.t.slice(0, 1000) : '', imgs: (Array.isArray(x.imgs) ? x.imgs : []).filter(function (u) { return typeof u === 'string' && u.trim(); }).slice(0, 20) };
+      return { n: x.n.trim().slice(0, 30), t: typeof x.t === 'string' ? x.t.slice(0, 1000) : '', imgs: urls(x.imgs), imgsN: urls(x.imgsN) };
     });
-    return l.length ? l : AB_DEF.map(function (x) { return { n: x.n, t: '', imgs: [] }; });
+    return l.length ? l : AB_DEF.map(function (x) { return { n: x.n, t: '', imgs: [], imgsN: [] }; });
   }
   function saveAbout(tabs) {
     var value = JSON.stringify({ tabs: tabs });
@@ -3898,11 +3900,13 @@
     });
     body.appendChild(bar);
     var cur = tabs[AB.cur], wrap = el('div', 'bd-wrap ab-body'); wrap.setAttribute('role', 'tabpanel');
-    var imgs = cur.imgs.map(function (u) { return pthumb(u, 1600); }).filter(Boolean);
+    var dk = document.documentElement.getAttribute('data-theme') === 'dark';   // 야간 모드에서는 야간 이미지가 있으면 그것을 보여 줌
+    var srcList = (dk && cur.imgsN.length) ? cur.imgsN : cur.imgs;
+    var imgs = srcList.map(function (u) { return pthumb(u, 1600); }).filter(Boolean);
     if (cur.t) cur.t.split(/\r?\n/).forEach(function (l) { if (l.trim()) wrap.appendChild(el('p', 'ab-t', l.trim())); });
     imgs.forEach(function (src, i) {
       var fig = el('figure', 'ab-pic'), im = el('img'); im.alt = cur.n + ' ' + (i + 1); im.loading = i ? 'lazy' : 'eager'; im.src = src;
-      im.addEventListener('click', function () { openViewer({ '이름': cur.n, '종류': 'image', '파일': cur.imgs[i] }); });
+      im.addEventListener('click', function () { openViewer({ '이름': cur.n, '종류': 'image', '파일': srcList[i] }); });
       im.onerror = function () { fig.textContent = ''; fig.appendChild(boardMsg('이미지를 불러올 수 없습니다.')); };
       fig.appendChild(im); wrap.appendChild(fig);
     });
@@ -3914,20 +3918,21 @@
 
   // 카테고리 추가(idx -1) · 고치기 · 순서 바꾸기 · 삭제
   function openAboutForm(idx) {
-    var tabs = abTabs(), isNew = idx < 0, t = isNew ? { n: '', t: '', imgs: [] } : tabs[idx];
+    var tabs = abTabs(), isNew = idx < 0, t = isNew ? { n: '', t: '', imgs: [], imgsN: [] } : tabs[idx];
     var name = fText('카테고리 이름', t.n, { req: true, max: 30, ph: '예) 담임목사, 섬기는 분, 교회 연혁' });
     var text = fArea('짧은 글 (선택)', t.t, { rows: 3, max: 1000, hint: '이미지 위에 나오는 설명입니다. 줄을 바꾸면 문단이 나뉩니다.' });
-    var imgs = fImages('이미지', t.imgs, 20, { upLabel: '📷 이미지 올리기 (여러 장 가능)', unit: '', hint: '📐 가로 1200px 안팎의 세로로 긴 이미지(프로필·소개 포스터)가 좋습니다. 여러 장을 올리면 위에서 아래로 차례대로 나옵니다. ◀ ▶ 로 순서를 바꿀 수 있습니다.' });
+    var imgs = fImages('주간 모드 이미지', t.imgs, 20, { upLabel: '📷 주간 이미지 올리기 (여러 장 가능)', unit: '', hint: '📐 가로 1200px 안팎의 세로로 긴 이미지(프로필·소개 포스터)가 좋습니다. 여러 장을 올리면 위에서 아래로 차례대로 나옵니다. ◀ ▶ 로 순서를 바꿀 수 있습니다.' });
+    var imgsN = fImages('야간 모드 이미지 (선택)', t.imgsN, 20, { upLabel: '🌙 야간 이미지 올리기 (여러 장 가능)', unit: '', hint: '어두운 화면에 맞게 따로 만든 이미지입니다. 비워 두면 야간에도 위의 주간 이미지를 그대로 보여 줍니다.' });
     var count = isNew ? tabs.length + 1 : tabs.length;
     var posOpts = []; for (var i = 1; i <= count; i++) posOpts.push([String(i), i + '번째' + (i === 1 ? ' (맨 앞)' : i === count ? ' (맨 뒤)' : '')]);
     var pos = fSelect('카테고리 순서', String(isNew ? count : idx + 1), posOpts);
     formModal(isNew ? '카테고리 추가' : '카테고리 고치기 · ' + t.n, [
-      { k: 'n', f: name }, { k: 't', f: text }, { k: 'imgs', f: imgs }, { k: 'pos', f: pos }
+      { k: 'n', f: name }, { k: 't', f: text }, { k: 'imgs', f: imgs }, { k: 'imgsN', f: imgsN }, { k: 'pos', f: pos }
     ], {
       submitLabel: isNew ? '추가' : '저장', successMsg: isNew ? '카테고리를 추가했습니다.' : '저장했습니다.',
       note: isNew ? '' : '카테고리를 지우려면 아래 [삭제]를 누르세요. 그 안의 이미지도 함께 목록에서 빠집니다.',
       onSave: function (v) {
-        var item = { n: v.n, t: v.t, imgs: v.imgs ? v.imgs.split('\n').filter(Boolean) : [] };
+        var item = { n: v.n, t: v.t, imgs: v.imgs ? v.imgs.split('\n').filter(Boolean) : [], imgsN: v.imgsN ? v.imgsN.split('\n').filter(Boolean) : [] };
         if (isNew) tabs.push(item); else tabs[idx] = item;
         var to = Math.min(tabs.length, Math.max(1, +v.pos || 1)) - 1, from = isNew ? tabs.length - 1 : idx;
         tabs.splice(to, 0, tabs.splice(from, 1)[0]);

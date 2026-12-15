@@ -1655,3 +1655,5 @@ body:not(.is-admin) .banner-sec:not([hidden]){margin-top:calc(-1 * var(--topH))}
 .ab-t{margin:0 0 12px;font-size:16px;line-height:1.75;color:var(--ink2);word-break:keep-all}
 .ab-pic{margin:0 0 14px}
 .ab-pic img{display:block;width:100%;height:auto;border-radius:var(--r-sm,10px);cursor:zoom-in}
+.ab-tab:first-child{margin-left:auto}
+.ab-tab:last-child{margin-right:auto}
