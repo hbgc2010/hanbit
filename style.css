@@ -1589,3 +1589,37 @@ body.bd-open{overflow:hidden}
 .gv-notes ul{margin:0;padding-left:20px;color:var(--ink2);font-size:15px;line-height:1.7}
 .gv-notes li{margin:0 0 4px;word-break:keep-all}
 .gv-tel{display:inline-block;margin-top:10px;font-weight:700}
+
+/* 표어를 그림으로 */
+.motto-img{display:block;margin:20px auto 0;max-width:min(100%,900px);max-height:260px;width:auto;height:auto;object-fit:contain}
+.motto-img[hidden]{display:none}
+@media (max-width:760px){.motto-img{margin-top:14px;max-height:150px}}
+/* ===== 배너를 맨 위(로고·메뉴 뒤)까지 넓히고, 로고·메뉴 줄은 반투명 ===== */
+/* 사진은 지금처럼 1600×600 그대로 올리면 됩니다. 사진이 위쪽 로고·메뉴 영역까지 넓게 깔립니다. */
+/* (휴대폰처럼 좁은 화면은 상단 줄이 높아 사진을 가리므로, 예전처럼 사진 아래에 그대로 둡니다) */
+@media (min-width:641px){
+.banner{box-sizing:content-box;padding-top:var(--topH);height:auto;aspect-ratio:var(--bar,8/3)}
+.banner .track{position:absolute;inset:0;height:auto}
+.slide-img{object-fit:cover;object-position:50% 0}
+.slide.plain .cap{padding-top:var(--topH)}
+.nav{top:calc(50% + var(--topH) / 2)}
+body:not(.is-admin) .banner-sec:not([hidden]){margin-top:calc(-1 * var(--topH))}
+.top:not(.scrolled){background:color-mix(in srgb,var(--bg) 58%,transparent);border-bottom-color:transparent;box-shadow:none}
+}
+
+/* ===== 예배 안내 ===== */
+.ws-body{max-width:760px}
+.ws-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:0 0 22px}
+.ws-card{padding:20px 18px;border:1px solid var(--line2,var(--line));border-radius:var(--r,14px);background:var(--card);text-align:center}
+.ws-n{margin:0 0 8px;font-size:17px;font-weight:700;color:var(--muted)}
+.ws-t{margin:0;font-size:22px;font-weight:800;line-height:1.35;letter-spacing:-.02em;word-break:keep-all}
+.ws-p,.ws-d{margin:8px 0 0;color:var(--ink2);font-size:14.5px;line-height:1.5;word-break:keep-all}
+.ws-d{color:var(--muted);font-size:13.5px}
+.ws-info{margin:0 0 22px;padding:16px 18px;border:1px solid var(--line2,var(--line));border-radius:var(--r-sm,10px);text-align:center}
+.ws-info p{margin:0 0 4px;color:var(--ink2);font-size:15px}
+.ws-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;margin:0 0 8px;border:1px solid var(--line);border-radius:var(--r-sm,10px);background:var(--subtle)}
+.ws-row input{min-width:0}
+.ws-row .ws-d2{grid-column:1/-1}
+.ws-row .ws-bs{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
+@media (max-width:480px){.ws-row{grid-template-columns:1fr}}
+@media (max-width:480px){.ws-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ws-card{padding:16px 10px}.ws-n{font-size:15px}.ws-t{font-size:17px}}

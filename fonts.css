@@ -1,0 +1,16 @@
+/* 무료 글꼴 (네이버 나눔글꼴, SIL Open Font License 1.1: 상업적 이용·웹 사용 가능). 글꼴을 고른 경우에만 내려받습니다.
+ * 원본: 클로드 폴더의 FONT 폴더. 한글 11,172자와 영문·숫자·기호만 담도록 줄여 만들었습니다. */
+@font-face{font-family:'Nanum Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/nanum-gothic-400.woff2') format('woff2')}
+@font-face{font-family:'Nanum Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/nanum-gothic-700.woff2') format('woff2')}
+@font-face{font-family:'Nanum Myeongjo';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/nanum-myeongjo-400.woff2') format('woff2')}
+@font-face{font-family:'Nanum Myeongjo';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/nanum-myeongjo-700.woff2') format('woff2')}
+@font-face{font-family:'Nanum Barun Gothic';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/nanum-barun-400.woff2') format('woff2')}
+@font-face{font-family:'Nanum Barun Gothic';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/nanum-barun-700.woff2') format('woff2')}
+@font-face{font-family:'Nanum Square Neo';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/nanum-squareneo-400.woff2') format('woff2')}
+@font-face{font-family:'Nanum Square Neo';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/nanum-squareneo-700.woff2') format('woff2')}
+@font-face{font-family:'Nanum Square Round';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/nanum-squareround-400.woff2') format('woff2')}
+@font-face{font-family:'Nanum Square Round';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/nanum-squareround-700.woff2') format('woff2')}
+@font-face{font-family:'Nanum Brush Script';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/nanum-brush-400.woff2') format('woff2')}
+@font-face{font-family:'Nanum Pen Script';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/nanum-pen-400.woff2') format('woff2')}
+@font-face{font-family:'Nanum Barun Pen';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/nanum-barunpen-400.woff2') format('woff2')}
+@font-face{font-family:'Nanum Barun Pen';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/nanum-barunpen-700.woff2') format('woff2')}

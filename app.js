@@ -56,9 +56,9 @@
   function isEmoji(s) { return !!s && !/^https?:|^\.?\.?\//.test(s) && s.length <= 12; }
   function byOrder(a, b) { return num(a['순서'], 999) - num(b['순서'], 999); }
   // 앱을 눌렀을 때 열리는 것: link(링크 주소) / image(이미지 파일) / pdf(PDF 파일) / board(주보 게시판)
-  function appKind(a) { var k = (a['종류'] || '').trim(); return (k === 'image' || k === 'pdf' || k === 'board' || k === 'sermon' || k === 'give') ? k : 'link'; }
+  function appKind(a) { var k = (a['종류'] || '').trim(); return (k === 'image' || k === 'pdf' || k === 'board' || k === 'sermon' || k === 'give' || k === 'worship') ? k : 'link'; }
   function isLocked(a) { return a.locked === '1' || a.locked === 1 || a.locked === true; }
-  function appUrl(a) { var k = appKind(a); return k === 'link' ? safeUrl(a['링크']) : (k === 'board' ? '#bulletin' : k === 'sermon' ? '#sermon' : k === 'give' ? '#give' : safeUrl(a['파일'])); }
+  function appUrl(a) { var k = appKind(a); return k === 'link' ? safeUrl(a['링크']) : (k === 'board' ? '#bulletin' : k === 'sermon' ? '#sermon' : k === 'give' ? '#give' : k === 'worship' ? '#worship' : safeUrl(a['파일'])); }
   function driveId(u) { var m = (u || '').match(/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?[^#]*id=)([\w-]+)/); return m ? m[1] : ''; }
 
   var toastTimer;
@@ -126,7 +126,7 @@
   var ICON_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort(function (a, b) { return b.length - a.length; })
     .map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')\\uFE0F?', 'g');
   // 사용자가 쓴 글(앱 이름·카테고리 이름 등)은 건드리지 않고, 화면의 도구·표시·아이콘 영역만 바꿉니다.
-  var ICON_SCOPE = '.bd-head, .bd-btns, .bd-thumb, .bd-nav, .bd-mode, .bd-main, .bd-minfo, .sm-main, .sm-thumb, .sm-sec, .gv-body, .gv-note, .top, .adminbar, .member-row, .foot, .tabbar, .modal, .toast, .sec-tools, .app-ico, .dd-ico, .app-vis, .app-kind, .cell-tools, .badge, .inapp-bar, .totop, .mv';
+  var ICON_SCOPE = '.bd-head, .bd-btns, .bd-thumb, .bd-nav, .bd-mode, .bd-main, .bd-minfo, .sm-main, .sm-thumb, .sm-sec, .gv-body, .gv-note, .ws-body, .top, .adminbar, .member-row, .foot, .tabbar, .modal, .toast, .sec-tools, .app-ico, .dd-ico, .app-vis, .app-kind, .cell-tools, .badge, .inapp-bar, .totop, .mv';
   function iconEl(name) {
     var sp = document.createElement('span');
     sp.className = 'ic ic-' + name; sp.setAttribute('aria-hidden', 'true');
@@ -403,16 +403,22 @@
   /* ---- 교회 표어 ---- */
   function renderMotto(s) {
     var title = (s['표어'] || '').trim(), en = (s['표어영문'] || '').trim();
-    $('mottoSec').hidden = !title && !ADMIN;
+    var mimg = imgUrl((s['표어이미지'] || '').trim());   // 표어를 그림(이미지)으로 올린 경우
+    $('mottoSec').hidden = !title && !mimg && !ADMIN;
     $('mottoYear').textContent = (s['표어연도'] || '').trim() || String(new Date().getFullYear());
     $('mottoTitle').textContent = title || '올해의 교회 표어를 넣어 주세요';
     $('mottoTitle').classList.toggle('blank', !title);
+    $('mottoTitle').hidden = !!mimg;
+    var mi = $('mottoImg'); mi.hidden = !mimg; mi.alt = title || '교회 표어';
+    if (mimg && mi.getAttribute('src') !== mimg) mi.src = mimg;
+    if (!mimg) mi.removeAttribute('src');
     $('mottoEn').textContent = en; $('mottoEn').hidden = !en;
   }
   function openMottoForm() {
     var s = S();
     formModal('교회 표어', [
-      { k: '표어', f: fText('표어', s['표어'], { max: 40, hint: '비우면 방문자에게는 표어 자리가 보이지 않습니다.' }) },
+      { k: '표어', f: fText('표어 (글자)', s['표어'], { max: 40, hint: '글자 표어입니다. 아래에 표어 그림을 올리면 그림이 대신 보이고, 이 글자는 그림 설명(읽어 주는 글)으로 쓰입니다.' }) },
+      { k: '표어이미지', f: fImage('표어 그림 (선택)', s['표어이미지'], { max: 1600, bg: 'light', hint: '📐 권장 크기 가로 1200×300px 안팎, 배경이 투명한 PNG. 붓글씨·캘리그래피로 만든 표어 그림을 올리면 글자 대신 그림으로 나옵니다. [지우기]를 누르고 저장하면 다시 글자로 돌아갑니다.' }) },
       { k: '표어영문', f: fText('영어 표어 (선택)', s['표어영문'], { max: 100 }) },
       { k: '표어연도', f: fText('연도 표시 (선택)', s['표어연도'], { max: 10, hint: '비우면 올해 연도가 표시됩니다.' }) }
     ], { onSave: function (v) { return saveChecked(v); } });
@@ -752,6 +758,8 @@
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openBoard(); });
         } else if (kind === 'sermon') {   // 설교 영상 페이지
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openSermons(); });
+        } else if (kind === 'worship') {   // 예배 안내 페이지
+          card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openWorship(); });
         } else if (kind === 'give') {   // 온라인 헌금 페이지
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openGive(); });
         } else {   // 이미지/PDF: 화면 안의 보기 창으로 열기 (Ctrl·Shift 클릭이나 길게 누르기는 브라우저 기본 동작)
@@ -936,6 +944,7 @@
   function renderAdminChrome() {
     if (BD && BD.root) paintBoard();
     if (GV && GV.root && GV.adm !== ADMIN) paintGive();
+    if (WS && WS.root && WS.adm !== ADMIN) paintWorship();
     if (SM && SM.root && SM.adm !== ADMIN) paintSermons(true);   // 게시판이 열려 있으면 관리자 단추(올리기·수정)도 맞춰 바꿈
     var bar = $('adminBar'), link = $('adminLink');
     link.hidden = !API || ADMIN;
@@ -962,6 +971,7 @@
       ['교회 앱', [['＋', '앱 추가', function () { openAppForm(null); }], ['🎨', '앱 모양 · 배열', openDecorForm], ['🗂', '카테고리 관리', openCategoryManager]]],
       ['주보', [['📰', '주보 올리기', function () { openBulletinForm(null); }], ['📋', '주보 게시판 열기', function () { openBoard(); }]]],
       ['설교 영상', [['🎬', '설교 올리기', function () { openSermonForm(null); }], ['📺', '설교 영상 페이지 열기', function () { openSermons(); }]]],
+      ['예배 안내', [['⛪', '예배 안내 고치기', function () { openWorshipForm(); }], ['📄', '예배 안내 페이지 열기', function () { openWorship(); }]]],
       ['온라인 헌금', [['💝', '헌금 안내 고치기', function () { openGiveForm(); }], ['📄', '온라인 헌금 페이지 열기', function () { openGive(); }]]],
       ['교회 일정', [['＋', '일정 추가', function () { openDdayForm(null); }], ['📆', '구글 캘린더', openGcalForm]]],
       ['사진 · 지도', [['📷', '사진첩 연결', openPhotoForm], ['📍', '오시는 길', openMapForm]]],
@@ -1235,13 +1245,13 @@
     var boardP = el('div', 'fpanel');
     var BOARD_NOTE = '📰 이 앱을 누르면 [주보 게시판] 페이지가 열립니다. 주보 사진·PDF와 짧은 글은 게시판 안의 [＋ 주보 올리기] 버튼으로 올립니다. (게시판의 글은 로그인하지 않은 방문자도 볼 수 있습니다.)';
     function apply() {
-      linkP.hidden = st.type !== 'link'; fileP.hidden = st.type !== 'image' && st.type !== 'pdf'; boardP.hidden = st.type !== 'board' && st.type !== 'sermon' && st.type !== 'give'; boardP.textContent = ''; boardP.appendChild(el('p', 'mf-note', st.type === 'give' ? '💝 이 앱을 누르면 [온라인 헌금] 페이지가 열립니다. 교회 계좌와 안내 문구가 나오고, 문구와 계좌는 관리자 메뉴의 [온라인 헌금 → 헌금 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'sermon' ? '🎬 이 앱을 누르면 [설교 영상] 페이지가 열립니다. 영상은 유튜브 주소만 붙여 넣으면 되고, 페이지 안의 [＋ 설교 올리기] 버튼으로 올립니다. 위에는 늘 최신 주일설교가, 아래에는 새벽예배·수요예배가 작은 그림으로 나옵니다. (누구나 볼 수 있습니다.)' : BOARD_NOTE));
+      linkP.hidden = st.type !== 'link'; fileP.hidden = st.type !== 'image' && st.type !== 'pdf'; boardP.hidden = st.type !== 'board' && st.type !== 'sermon' && st.type !== 'give' && st.type !== 'worship'; boardP.textContent = ''; boardP.appendChild(el('p', 'mf-note', st.type === 'worship' ? '⛪ 이 앱을 누르면 [예배 안내] 페이지가 열립니다. 예배 이름·시간·장소는 관리자 메뉴의 [예배 안내 → 예배 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'give' ? '💝 이 앱을 누르면 [온라인 헌금] 페이지가 열립니다. 교회 계좌와 안내 문구가 나오고, 문구와 계좌는 관리자 메뉴의 [온라인 헌금 → 헌금 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'sermon' ? '🎬 이 앱을 누르면 [설교 영상] 페이지가 열립니다. 영상은 유튜브 주소만 붙여 넣으면 되고, 페이지 안의 [＋ 설교 올리기] 버튼으로 올립니다. 위에는 늘 최신 주일설교가, 아래에는 새벽예배·수요예배가 작은 그림으로 나옵니다. (누구나 볼 수 있습니다.)' : BOARD_NOTE));
       seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === st.type); b.setAttribute('aria-pressed', String(b.dataset.t === st.type)); });
       fileIn.accept = st.type === 'pdf' ? 'application/pdf,.pdf' : 'image/*';
       hint.textContent = st.type === 'pdf' ? 'PDF는 10MB 이하만 올릴 수 있습니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.' : '📐 권장 크기: 주보·포스터는 1240×1754px(A4 세로), 가로 안내문은 1600×900px. 큰 사진은 자동으로 줄어서 올라갑니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.';
       refresh();
     }
-    [['link', '🔗 링크 주소'], ['image', '🖼 이미지 파일'], ['pdf', '📄 PDF 파일'], ['board', '📰 주보 게시판'], ['sermon', '🎬 설교 영상'], ['give', '💝 온라인 헌금']].forEach(function (t) {
+    [['link', '🔗 링크 주소'], ['image', '🖼 이미지 파일'], ['pdf', '📄 PDF 파일'], ['board', '📰 주보 게시판'], ['sermon', '🎬 설교 영상'], ['give', '💝 온라인 헌금'], ['worship', '⛪ 예배 안내']].forEach(function (t) {
       var b = el('button', null, t[1]); b.type = 'button';
       b.addEventListener('click', function () {
         if (st.type !== 'link' && t[0] !== 'link' && st.type !== t[0]) { st.file = ''; st.fname = ''; urlIn.value = ''; }   // 이미지 ↔ PDF 로 바꾸면 올린 파일을 비움
@@ -1361,7 +1371,7 @@
           if (!t.link) return '연결할 주소(링크)를 입력해 주세요.';
           if (!/^https?:\/\//i.test(t.link) && /^[^\s\/:]+\.[^\s\/]+/.test(t.link)) t.link = 'https://' + t.link;
           if (!/^https?:\/\/\S+$/i.test(t.link)) return '연결할 주소는 https:// 로 시작하는 인터넷 주소여야 합니다.';
-        } else if (t.type !== 'board' && t.type !== 'sermon' && t.type !== 'give') {
+        } else if (t.type !== 'board' && t.type !== 'sermon' && t.type !== 'give' && t.type !== 'worship') {
           if (!t.file) return (t.type === 'pdf' ? 'PDF' : '이미지') + ' 파일을 올리거나 파일 주소를 입력해 주세요.';
           if (!/^(https?:\/\/\S+|assets\/\S+)$/i.test(t.file)) return '파일 주소는 https:// 또는 assets/ 로 시작해야 합니다.';
         }
@@ -1369,7 +1379,7 @@
       onSave: function (v) {
         var t = v.__target; delete v.__target;
         var isLink = t.type === 'link';
-        var isBoard = t.type === 'board' || t.type === 'sermon' || t.type === 'give';
+        var isBoard = t.type === 'board' || t.type === 'sermon' || t.type === 'give' || t.type === 'worship';
         v['종류'] = isLink ? '' : t.type; v['링크'] = isLink ? t.link : ''; v['파일'] = (isLink || isBoard) ? '' : t.file; v['파일명'] = (isLink || isBoard) ? '' : (t.fname || '');
         var st = v.__style; delete v.__style;
         v['배경색'] = st.bg; v['투명도'] = st.op; v['글자색'] = st.tc;
@@ -1527,8 +1537,17 @@
     modalClose = function () { FXPREVIEW = null; if (DATA) { SEEN = {}; render(); } };   // 저장하지 않고 닫으면 미리보기를 원래대로
   }
   /* ================= 글자 설정: 문구 · 글꼴 · 크기 · 굵기 · 색 ================= */
-  // 글꼴은 컴퓨터/스마트폰에 들어 있는 기본 글꼴만 씁니다. (기기에 없는 글꼴은 비슷한 모양으로 보입니다)
+  // 글꼴: 위쪽의 '나눔' 글꼴은 사이트(fonts 폴더)에서 내려받는 무료 글꼴이라 어떤 기기에서도 똑같이 보입니다.
+  // 아래쪽 기본 글꼴은 기기에 들어 있는 것을 쓰므로 기종에 따라 비슷한 모양으로 보일 수 있습니다.
   var FONT_LIST = [
+    ['n-gothic', '나눔고딕 (무료 글꼴)', '"Nanum Gothic","Malgun Gothic","Apple SD Gothic Neo",sans-serif'],
+    ['n-barun', '나눔바른고딕 (무료 글꼴)', '"Nanum Barun Gothic","Malgun Gothic","Apple SD Gothic Neo",sans-serif'],
+    ['n-square', '나눔스퀘어 네오 (무료 글꼴)', '"Nanum Square Neo","Malgun Gothic","Apple SD Gothic Neo",sans-serif'],
+    ['n-round', '나눔스퀘어 라운드 (무료 글꼴)', '"Nanum Square Round","Malgun Gothic","Apple SD Gothic Neo",sans-serif'],
+    ['n-myeongjo', '나눔명조 (무료 글꼴)', '"Nanum Myeongjo",Batang,AppleMyungjo,"Noto Serif KR",serif'],
+    ['n-barunpen', '나눔바른펜 (무료 글꼴)', '"Nanum Barun Pen","Malgun Gothic",sans-serif'],
+    ['n-pen', '나눔손글씨 펜 (무료 글꼴)', '"Nanum Pen Script","Malgun Gothic",cursive'],
+    ['n-brush', '나눔손글씨 붓 (무료 글꼴)', '"Nanum Brush Script",Gungsuh,"궁서",serif'],
     ['gothic', '맑은 고딕 / 애플 고딕', '"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif'],
     ['dotum', '돋움', 'Dotum,"돋움","Apple SD Gothic Neo",sans-serif'],
     ['gulim', '굴림', 'Gulim,"굴림","Apple SD Gothic Neo",sans-serif'],
@@ -1552,7 +1571,7 @@
     { k: 'photoEyebrow', g: '최근 사진', n: '사진 영역 큰 영문 제목', def: 'GALLERY', el: '#photoSec .eyebrow', sel: '#photoSec .eyebrow', pc: '34px', mo: '26px', hide: true },
     { k: 'photoMore', g: '최근 사진', n: "'사진첩 전체 보기' 버튼", def: '사진첩 전체 보기', el: '#photoMore', sel: '#photoMore', pc: '14px', mo: '14px' },
 
-    { k: 'mottoTitle', g: '교회 표어', n: '표어', sel: '#mottoSec .motto-title', pc: '40px', mo: '26px', note: '문구는 [표어 수정]에서 바꿉니다.' },
+    { k: 'mottoTitle', g: '교회 표어', n: '표어(글자)', sel: '#mottoSec .motto-title', pc: '40px', mo: '26px', note: '문구는 [표어 수정]에서 바꿉니다.' },
     { k: 'mottoEn', g: '교회 표어', n: '영어 표어', sel: '#mottoSec .motto-en', pc: '16px', mo: '13px', note: '문구는 [표어 수정]에서 바꿉니다.' },
 
     { k: 'mapTitle', g: '오시는 길', n: '지도 영역 제목(한글)', def: '교회 오시는 길', el: '#mapSec .sec-title', sel: '#mapSec .sec-title', pc: '14px', mo: '13px' },
@@ -1719,7 +1738,7 @@
       });
       return d;
     }
-    w.appendChild(el('p', 'mf-note', '항목을 눌러 펼친 뒤 바꾸세요. 고르는 즉시 뒤 화면에 적용되며, [저장]을 눌러야 모든 사람에게 반영됩니다. 글꼴은 기기에 들어 있는 기본 글꼴만 사용하므로, 휴대폰 기종에 따라 일부 글꼴은 비슷한 모양으로 보일 수 있습니다.'));
+    w.appendChild(el('p', 'mf-note', '항목을 눌러 펼친 뒤 바꾸세요. 고르는 즉시 뒤 화면에 적용되며, [저장]을 눌러야 모든 사람에게 반영됩니다. 글꼴은 [나눔 무료 글꼴]을 고르면 모든 기기에서 똑같이 보입니다. (맑은 고딕·돋움 등 기본 글꼴은 기종에 따라 조금 다르게 보일 수 있습니다.)'));
     w.appendChild(panel(null));
     var group = '', target = null;
     TEXT_ITEMS.forEach(function (t) {
@@ -3353,6 +3372,160 @@
     });
   }
   if (location.hash === '#give') openGive(true);
+
+  /* ================= 예배 안내 ================= */
+  // 앱의 [누르면 열리는 것]을 '예배 안내'로 하면 열립니다. 내용은 구글시트 '설정' 탭의 '예배안내' 한 칸에 저장됩니다.
+  var WS = { root: null, base: false, closing: false, key: null, adm: false };
+  var WS_DEF = {
+    head: '함께 드리는 예배',
+    intro: '한빛은혜교회의 예배에 여러분을 초대합니다.\n처음 오시는 분도 부담 없이 오셔서 함께 예배드리실 수 있습니다.',
+    items: [
+      { n: '주일 오전예배', t: '주일 오전 11:00', p: '', d: '' },
+      { n: '주일 오후예배', t: '주일 오후 1:00', p: '', d: '' },
+      { n: '교회학교 예배', t: '주일 오전 11:00', p: '', d: '' },
+      { n: '수요예배', t: '매주 수요일 오후 7:30', p: '', d: '' },
+      { n: '새벽기도회', t: '월~토 오전 5:00', p: '', d: '' },
+      { n: '금요중보기도회', t: '매월 첫째 금요일 오후 8:00', p: '', d: '' }
+    ],
+    notes: '예배 시간은 사정에 따라 바뀔 수 있습니다. 변경되면 홈 화면의 소식과 일정으로 알려 드립니다.'
+  };
+  function wsCfg() {
+    var o = {}; try { o = JSON.parse(S()['예배안내'] || '{}') || {}; } catch (e) { o = {}; }
+    var c = { head: WS_DEF.head, intro: WS_DEF.intro, items: WS_DEF.items, notes: WS_DEF.notes };
+    if (typeof o.head === 'string' && o.head.trim()) c.head = o.head;
+    if (typeof o.intro === 'string') c.intro = o.intro;
+    if (typeof o.notes === 'string') c.notes = o.notes;
+    if (Array.isArray(o.items)) {
+      var l = o.items.filter(function (x) { return x && typeof x.n === 'string' && x.n.trim(); }).slice(0, 20).map(function (x) {
+        return { n: String(x.n).trim(), t: String(x.t || '').trim(), p: String(x.p || '').trim(), d: String(x.d || '').trim() };
+      });
+      if (l.length) c.items = l;
+    }
+    return c;
+  }
+  function openWorship(fromHash) {
+    if (WS.root) return;
+    var r = el('div', 'bd ws'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '예배 안내');
+    var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
+    var back = btn('‹ 홈으로', 'bd-back', requestCloseWorship);
+    var ttl = el('h2', 'bd-title', '⛪ ' + appNameOf('worship', '예배 안내')), act = el('span', 'bd-btns'); act.id = 'wsAct'; ttl.id = 'wsTitle';
+    hin.appendChild(back); hin.appendChild(ttl); hin.appendChild(act); head.appendChild(hin);
+    var body = el('div', 'bd-body'); body.id = 'wsBody';
+    r.appendChild(head); r.appendChild(body);
+    document.body.appendChild(r); document.body.classList.add('bd-open');
+    WS.root = r; WS.base = false; WS.closing = false;
+    try {
+      if (fromHash) history.replaceState({ ws: 1 }, '', '#worship');
+      else { history.pushState({ ws: 1 }, '', '#worship'); WS.base = true; }
+    } catch (e) { }
+    WS.key = function (e) { if (e.key === 'Escape' && !modalEl) requestCloseWorship(); };
+    document.addEventListener('keydown', WS.key);
+    paintWorship();
+  }
+  function closeWorship() {
+    if (!WS.root) return;
+    document.removeEventListener('keydown', WS.key);
+    WS.root.remove(); WS.root = null; WS.closing = false; WS.base = false;
+    document.body.classList.remove('bd-open');
+    if (location.hash === '#worship') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+  }
+  function requestCloseWorship() {
+    if (WS.base) { WS.closing = true; history.go(-1); setTimeout(function () { if (WS.root && WS.closing) closeWorship(); }, 400); }
+    else closeWorship();
+  }
+  window.addEventListener('popstate', function () {
+    if (!WS.root) { if (location.hash === '#worship') openWorship(true); return; }
+    var s = history.state;
+    if (WS.closing || !s || !s.ws) closeWorship();
+  });
+  function paintWorship() {
+    var r = WS.root; if (!r) return;
+    WS.adm = ADMIN;
+    var nm = appNameOf('worship', '예배 안내'); $('wsTitle').textContent = '⛪ ' + nm; r.setAttribute('aria-label', nm);
+    var act = $('wsAct'); act.textContent = '';
+    if (ADMIN) act.appendChild(btn('✏️ 내용 고치기', 'btn sm', function () { openWorshipForm(); }));
+    var body = $('wsBody'), y = body.scrollTop; body.textContent = '';
+    var c = wsCfg(), wrap = el('div', 'bd-wrap gv-body ws-body');
+    var hero = el('section', 'gv-hero'); hero.appendChild(el('h3', 'gv-h', c.head));
+    gvLines(c.intro).forEach(function (l) { hero.appendChild(el('p', 'gv-p', l)); });
+    wrap.appendChild(hero);
+    var list = el('div', 'ws-list');
+    c.items.forEach(function (x) {
+      var card = el('section', 'ws-card');
+      card.appendChild(el('h4', 'ws-n', x.n));
+      if (x.t) card.appendChild(el('p', 'ws-t', x.t));
+      if (x.p) card.appendChild(el('p', 'ws-p', '장소  ' + x.p));
+      if (x.d) card.appendChild(el('p', 'ws-d', x.d));
+      list.appendChild(card);
+    });
+    wrap.appendChild(list);
+    var s = S(), addr = String(s['교회주소'] || '').replace(/^'/, '').trim(), tel = String(s['교회전화'] || '').replace(/^'/, '').trim();
+    var telOk = /^[0-9+\-() ]{7,20}$/.test(tel);
+    if (addr || telOk) {
+      var info = el('section', 'ws-info');
+      if (addr) info.appendChild(el('p', '', '📍 ' + addr));
+      if (telOk) { var a = el('a', 'gv-tel', '☎ 문의 ' + tel); a.href = 'tel:' + tel.replace(/[^0-9+]/g, ''); info.appendChild(a); }
+      wrap.appendChild(info);
+    }
+    var ns = gvLines(c.notes);
+    if (ns.length) {
+      var box = el('section', 'gv-notes'); box.appendChild(el('h4', 'gv-nh', '안내'));
+      var ul = el('ul'); ns.forEach(function (n) { ul.appendChild(el('li', '', n)); }); box.appendChild(ul); wrap.appendChild(box);
+    }
+    body.appendChild(wrap); body.scrollTop = y;
+  }
+  function saveWorship(value) {
+    return saveSettings({ '예배안내': value }).then(function (j) {
+      if (value && (S()['예배안내'] || '') !== value) throw new Error('저장되지 않았습니다. Apps Script에 새 Code.gs를 붙여넣고 [배포 관리 → 새 버전]으로 다시 배포해 주세요.');
+      return j;
+    });
+  }
+  // 예배 목록 편집: 이름·시간·장소·안내를 줄마다 입력하고, ▲▼로 순서를 바꾸고 ✕로 뺍니다.
+  function fWorshipItems(items) {
+    var rows = items.map(function (x) { return { n: x.n, t: x.t, p: x.p, d: x.d }; });
+    var w = el('div', 'mf'); w.appendChild(el('span', 'mf-l', '예배 목록 *'));
+    var box = el('div'); w.appendChild(box);
+    function draw() {
+      box.textContent = '';
+      rows.forEach(function (x, i) {
+        var row = el('div', 'ws-row');
+        [['n', '예배 이름 (예: 수요예배)', 40], ['t', '시간 (예: 매주 수요일 오후 7:30)', 50], ['p', '장소 (선택)', 40], ['d', '한 줄 안내 (선택)', 80]].forEach(function (f) {
+          var inp = el('input'); inp.type = 'text'; inp.maxLength = f[2]; inp.value = x[f[0]] || ''; inp.placeholder = f[1]; inp.setAttribute('aria-label', f[1]);
+          if (f[0] === 'd') inp.className = 'ws-d2';
+          inp.addEventListener('input', function () { x[f[0]] = inp.value; });
+          row.appendChild(inp);
+        });
+        var bs = el('span', 'ws-bs');
+        var up = btn('▲', 'adm-mini', function () { rows.splice(i - 1, 0, rows.splice(i, 1)[0]); draw(); }); up.disabled = i === 0; up.setAttribute('aria-label', '위로');
+        var dn = btn('▼', 'adm-mini', function () { rows.splice(i + 1, 0, rows.splice(i, 1)[0]); draw(); }); dn.disabled = i === rows.length - 1; dn.setAttribute('aria-label', '아래로');
+        var rm = btn('✕ 빼기', 'adm-mini', function () { rows.splice(i, 1); draw(); });
+        bs.appendChild(up); bs.appendChild(dn); bs.appendChild(rm); row.appendChild(bs); box.appendChild(row);
+      });
+      if (rows.length < 20) box.appendChild(btn('＋ 예배 추가', 'btn sm ghost', function () { rows.push({ n: '', t: '', p: '', d: '' }); draw(); var l = box.querySelectorAll('.ws-row'); var f = l[l.length - 1]; if (f) f.querySelector('input').focus(); }));
+    }
+    draw();
+    return { node: w, label: '예배 목록', get: function () { return JSON.stringify(rows.filter(function (x) { return x.n.trim(); }).map(function (x) { return { n: x.n.trim(), t: x.t.trim(), p: x.p.trim(), d: x.d.trim() }; })); } };
+  }
+  function openWorshipForm() {
+    var c = wsCfg();
+    var head = fText('제목 문구', c.head, { req: true, max: 60 });
+    var intro = fArea('안내 글', c.intro, { rows: 3, max: 400, hint: '줄을 바꾸면 문단이 나뉩니다. 비워 두면 나오지 않습니다.' });
+    var items = fWorshipItems(c.items);
+    var notes = fArea('안내 사항 (선택)', c.notes, { rows: 4, max: 600, hint: '한 줄에 하나씩 쓰면 목록으로 나옵니다. 비워 두면 안내 칸이 나오지 않습니다.' });
+    var reset = btn('처음 문구로', 'btn ghost', function () {
+      if (!confirm('예배 안내를 처음 상태로 되돌릴까요?')) return;
+      busy(true); saveWorship('').then(function () { busy(false); closeModal(); toast('처음 문구로 되돌렸습니다.'); if (WS.root) paintWorship(); })
+        .catch(function (e) { busy(false); toast(e.message || '저장하지 못했습니다.', 'err'); });
+    });
+    formModal('예배 안내 고치기', [{ k: 'head', f: head }, { k: 'intro', f: intro }, { k: 'items', f: items }, { k: 'notes', f: notes }], {
+      submitLabel: '저장', successMsg: '예배 안내를 저장했습니다.', extra: [reset],
+      note: '👀 저장하면 예배 안내 페이지에 바로 반영됩니다. 교회 주소와 전화번호는 [화면 설정]에 입력한 것이 자동으로 나옵니다.',
+      validate: function (x) { if (JSON.parse(x.items).length < 1) return '예배를 한 개 이상 입력해 주세요. (예배 이름 필수)'; },
+      onSave: function (x) { return saveWorship(JSON.stringify({ head: x.head, intro: x.intro, items: JSON.parse(x.items), notes: x.notes })); },
+      onDone: function () { if (!WS.root) openWorship(); else paintWorship(); }
+    });
+  }
+  if (location.hash === '#worship') openWorship(true);
   // 고정 영역도 스크롤하면 부드럽게 나타나게
   reveal($('bannerSec'), 'sec:banner', 0);
   reveal($('mottoSec'), 'sec:motto', 0);
