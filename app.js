@@ -338,6 +338,7 @@
     // 주간/야간에 따라 달라지는 이미지(로고, 야간 배너 사진)를 바꿔 보여줌
     if (DATA && DATA.settings) {
       renderHeader(S());
+      renderMotto(S());
       if ((DATA.banners || []).some(function (b) { return b['야간이미지']; })) renderBanners(DATA.banners || [], S());
     }
   }
@@ -403,7 +404,9 @@
   /* ---- 교회 표어 ---- */
   function renderMotto(s) {
     var title = (s['표어'] || '').trim(), en = (s['표어영문'] || '').trim();
-    var mimg = imgUrl((s['표어이미지'] || '').trim());   // 표어를 그림(이미지)으로 올린 경우
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var mday = imgUrl((s['표어이미지'] || '').trim()), mnight = imgUrl((s['표어이미지야간'] || '').trim());   // 표어를 그림(이미지)으로 올린 경우
+    var mimg = (dark && mnight && mday) ? mnight : mday;
     $('mottoSec').hidden = !title && !mimg && !ADMIN;
     $('mottoYear').textContent = (s['표어연도'] || '').trim() || String(new Date().getFullYear());
     $('mottoTitle').textContent = title || '올해의 교회 표어를 넣어 주세요';
@@ -412,13 +415,55 @@
     var mi = $('mottoImg'); mi.hidden = !mimg; mi.alt = title || '교회 표어';
     if (mimg && mi.getAttribute('src') !== mimg) mi.src = mimg;
     if (!mimg) mi.removeAttribute('src');
+    var pct = Math.min(100, Math.max(20, num(s['표어그림크기'], 60)));
+    mi.style.setProperty('--mp', (pct / 100).toFixed(2));
+    // 야간 모드에서 어두운 글씨 그림이 묻히지 않게: 반전 / 밝은 판 / 그대로 / 자동
+    var nm = s['표어그림야간'] || 'auto';
+    mi.classList.remove('n-invert', 'n-panel');
+    if (mimg && dark && mimg === mday) {
+      if (nm === 'invert') mi.classList.add('n-invert');
+      else if (nm === 'panel') mi.classList.add('n-panel');
+      else if (nm === 'auto') mottoAuto(mi, mimg);
+    }
     $('mottoEn').textContent = en; $('mottoEn').hidden = !en;
+  }
+  // 자동: 투명 바탕에 어두운 글씨 그림이면 밝게 반전, 그림 파일을 분석할 수 없으면 밝은 판 위에 올림
+  var MOTTO_AUTO = {};
+  function mottoAuto(mi, src) {
+    function apply(kind) {
+      MOTTO_AUTO[src] = kind;
+      if (mi.getAttribute('src') !== src) return;
+      mi.classList.toggle('n-invert', kind === 'invert'); mi.classList.toggle('n-panel', kind === 'panel');
+    }
+    if (MOTTO_AUTO[src]) return apply(MOTTO_AUTO[src]);
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      try {
+        var w = 160, h = Math.max(1, Math.round(im.naturalHeight * w / Math.max(1, im.naturalWidth)));
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+        var d = g.getImageData(0, 0, w, h).data, n = 0, solid = 0, lum = 0;
+        for (var i = 0; i < d.length; i += 4) {
+          if (d[i + 3] > 40) { n++; lum += (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255; }
+          if (d[i + 3] > 245) solid++;
+        }
+        var total = w * h;
+        if (!n) return apply('none');
+        if (solid / total > 0.9) return apply('none');   // 사진처럼 바탕이 꽉 찬 그림은 그대로
+        apply(lum / n < 0.5 ? 'invert' : 'none');
+      } catch (e) { apply('panel'); }
+    };
+    im.onerror = function () { apply('panel'); };
+    im.src = src;
   }
   function openMottoForm() {
     var s = S();
     formModal('교회 표어', [
       { k: '표어', f: fText('표어 (글자)', s['표어'], { max: 40, hint: '글자 표어입니다. 아래에 표어 그림을 올리면 그림이 대신 보이고, 이 글자는 그림 설명(읽어 주는 글)으로 쓰입니다.' }) },
       { k: '표어이미지', f: fImage('표어 그림 (선택)', s['표어이미지'], { max: 1600, bg: 'light', hint: '📐 권장 크기 가로 1200×300px 안팎, 배경이 투명한 PNG. 붓글씨·캘리그래피로 만든 표어 그림을 올리면 글자 대신 그림으로 나옵니다. [지우기]를 누르고 저장하면 다시 글자로 돌아갑니다.' }) },
+      { k: '표어그림크기', f: fSelect('표어 그림 크기', String(Math.min(100, Math.max(20, num(s['표어그림크기'], 60)))), [['30', '30% (아주 작게)'], ['40', '40%'], ['50', '50% (작게)'], ['60', '60% (보통)'], ['70', '70%'], ['80', '80% (크게)'], ['90', '90%'], ['100', '100% (가장 크게)']], '그림이 있는 칸의 가로 폭(최대 900px)에 대한 비율입니다. 컴퓨터와 휴대폰 모두 같은 비율로 적용됩니다.') },
+      { k: '표어그림야간', f: fSelect('야간 모드에서 표어 그림', s['표어그림야간'] || 'auto', [['auto', '자동 (권장)'], ['invert', '밝게 반전'], ['panel', '밝은 판 위에 올리기'], ['none', '그대로']], '자동: 투명 바탕에 어두운 글씨 그림이면 야간에 밝게 바꿔 주고, 판단이 안 되면 밝은 판 위에 올려 보여 줍니다. 컬러 그림은 [그대로]나 [밝은 판]이 어울립니다.') },
+      { k: '표어이미지야간', f: fImage('야간용 표어 그림 (선택)', s['표어이미지야간'], { max: 1600, bg: 'dark', hint: '직접 만든 야간용 그림이 있으면 올려 주세요. 있으면 야간 모드에서 위 설정 대신 이 그림을 그대로 보여 줍니다.' }) },
       { k: '표어영문', f: fText('영어 표어 (선택)', s['표어영문'], { max: 100 }) },
       { k: '표어연도', f: fText('연도 표시 (선택)', s['표어연도'], { max: 10, hint: '비우면 올해 연도가 표시됩니다.' }) }
     ], { onSave: function (v) { return saveChecked(v); } });
@@ -1466,14 +1511,14 @@
     formModal(isNew ? '배너 추가' : '배너 수정', [
       { k: '제목', f: fText('큰 글씨(제목)', b['제목'], { max: 60 }) },
       { k: '부제', f: fText('작은 글씨(부제)', b['부제'], { max: 100 }) },
-      { k: '이미지', f: fImage('배너 사진 (주간 · 기본)', b['이미지'], { max: 1600, hint: '📐 권장 크기 1600×600px (가로:세로 8:3). 배너는 모두 같은 크기로 만들어 주세요.' }) },
-      { k: '야간이미지', f: fImage('야간 모드 배너 사진 (선택)', b['야간이미지'], { max: 1600, bg: 'dark', hint: '📐 권장 크기 1600×600px (주간 배너와 같게). 비워 두면 위의 사진을 야간에도 그대로 씁니다.' }) },
+      { k: '이미지', f: fImage('배너 사진 (주간 · 기본)', b['이미지'], { max: 1600, hint: '📐 권장 크기 1600×700px, 배너는 모두 같은 크기로. 컴퓨터 화면에서는 사진 맨 위쪽이 로고·메뉴 줄 뒤로 들어가므로, 위쪽 170px(1600 기준)에는 중요한 글자·얼굴을 두지 말고 배경만 이어 주세요. 좌우는 잘리지 않습니다. 견본: 설정방법.md 맨 아래 [배너 만드는 법]' }) },
+      { k: '야간이미지', f: fImage('야간 모드 배너 사진 (선택)', b['야간이미지'], { max: 1600, bg: 'dark', hint: '📐 권장 크기 1600×700px (주간 배너와 같게, 위쪽 170px는 배경만). 비워 두면 위의 사진을 야간에도 그대로 씁니다.' }) },
       { k: '링크', f: fText('눌렀을 때 이동할 주소 (선택)', b['링크'], { kind: 'url', ph: 'https://...' }) },
       { k: '시작일', f: fDate('보이기 시작하는 날 (선택)', b['시작일']) },
       { k: '종료일', f: fDate('끝나는 날 (선택)', b['종료일'], { hint: '비워 두면 계속 보입니다.' }) },
       { k: '표시', f: fCheck('화면에 보이기', isNew ? true : show(b['표시'])) }
     ], {
-      note: '사진은 가로로 긴 모양(예: 1600×600)이 가장 예쁩니다. 글자는 사진 가운데쪽에 두세요.',
+      note: '사진은 1600×700px이 가장 잘 맞습니다. 위쪽 170px는 컴퓨터 화면에서 로고·메뉴 줄 뒤에 가려질 수 있으니 배경만 두고, 보여 주고 싶은 것은 그 아래에 두세요.',
       validate: function (v) { if (!v['제목'] && !v['이미지']) return '제목이나 사진 중 하나는 있어야 합니다.'; },
       after: function () { if (back) openBannerManager(); },
       onSave: function (v) { if (b.ID) v.ID = b.ID; return saveItem('banners', v); },

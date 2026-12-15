@@ -1591,14 +1591,17 @@ body.bd-open{overflow:hidden}
 .gv-tel{display:inline-block;margin-top:10px;font-weight:700}
 
 /* 표어를 그림으로 */
-.motto-img{display:block;margin:20px auto 0;max-width:min(100%,900px);max-height:260px;width:auto;height:auto;object-fit:contain}
+.motto-img{display:block;margin:20px auto 0;width:calc(min(100%,900px) * var(--mp,.6));max-width:100%;height:auto;object-fit:contain}
 .motto-img[hidden]{display:none}
-@media (max-width:760px){.motto-img{margin-top:14px;max-height:150px}}
+@media (max-width:760px){.motto-img{margin-top:14px}}
+/* 야간 모드: 어두운 글씨 그림을 자동으로 밝게 (반전) 또는 밝은 판 위에 올림 */
+:root[data-theme=dark] .motto-img.n-invert{filter:invert(1) hue-rotate(180deg)}
+:root[data-theme=dark] .motto-img.n-panel{background:rgba(255,255,255,.93);padding:10px 16px;border-radius:12px;box-sizing:border-box}
 /* ===== 배너를 맨 위(로고·메뉴 뒤)까지 넓히고, 로고·메뉴 줄은 반투명 ===== */
 /* 사진은 지금처럼 1600×600 그대로 올리면 됩니다. 사진이 위쪽 로고·메뉴 영역까지 넓게 깔립니다. */
 /* (휴대폰처럼 좁은 화면은 상단 줄이 높아 사진을 가리므로, 예전처럼 사진 아래에 그대로 둡니다) */
 @media (min-width:641px){
-.banner{box-sizing:content-box;padding-top:var(--topH);height:auto;aspect-ratio:var(--bar,8/3)}
+.banner{height:auto;aspect-ratio:var(--bar,8/3)}   /* 사진 전체가 잘리지 않고 그대로 보이며, 위쪽 일부만 로고·메뉴 줄 뒤로 들어감 */
 .banner .track{position:absolute;inset:0;height:auto}
 .slide-img{object-fit:cover;object-position:50% 0}
 .slide.plain .cap{padding-top:var(--topH)}
