@@ -126,7 +126,7 @@
   var ICON_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort(function (a, b) { return b.length - a.length; })
     .map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')\\uFE0F?', 'g');
   // 사용자가 쓴 글(앱 이름·카테고리 이름 등)은 건드리지 않고, 화면의 도구·표시·아이콘 영역만 바꿉니다.
-  var ICON_SCOPE = '.bd-head, .bd-btns, .bd-thumb, .bd-nav, .sm-main, .sm-thumb, .sm-sec, .top, .adminbar, .member-row, .foot, .tabbar, .modal, .toast, .sec-tools, .app-ico, .dd-ico, .app-vis, .app-kind, .cell-tools, .badge, .inapp-bar, .totop, .mv';
+  var ICON_SCOPE = '.bd-head, .bd-btns, .bd-thumb, .bd-nav, .bd-mode, .bd-main, .bd-minfo, .sm-main, .sm-thumb, .sm-sec, .top, .adminbar, .member-row, .foot, .tabbar, .modal, .toast, .sec-tools, .app-ico, .dd-ico, .app-vis, .app-kind, .cell-tools, .badge, .inapp-bar, .totop, .mv';
   function iconEl(name) {
     var sp = document.createElement('span');
     sp.className = 'ic ic-' + name; sp.setAttribute('aria-hidden', 'true');
@@ -2596,7 +2596,7 @@
   /* ================= 주보 게시판 ================= */
   // 앱의 [누르면 열리는 것]을 '주보 게시판'으로 하면 이 페이지가 열립니다.
   // 방문자는 목록·상세를 보고, 관리자는 올리기·고치기·지우기를 할 수 있습니다. (글은 구글시트의 '주보' 탭에 저장)
-  var BD = { root: null, posts: null, view: '', err: '', loading: false, shown: 12, base: false, closing: false, listY: 0, key: null };
+  var BD = { mode: (function () { try { var m = localStorage.getItem('bdMode'); return (m === 'grid' || m === 'list' || m === 'top') ? m : 'top'; } catch (e) { return 'top'; } })(), cur: '', page: 0, root: null, posts: null, view: '', err: '', loading: false, shown: 12, base: false, closing: false, listY: 0, key: null };
   var WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
   function kDate(s) { var d = parseDate(s); return d ? d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WEEKDAY[d.getDay()] + ')' : ''; }
   function mdDate(s) { var d = parseDate(s); return d ? (d.getMonth() + 1) + '월 ' + d.getDate() + '일' : ''; }
@@ -2705,6 +2705,9 @@
       if (ADMIN) { box.appendChild(boardMsg('위의 [＋ 주보 올리기]를 눌러 첫 주보를 올려 보세요.')); }
       return box;
     }
+    box.appendChild(modeBar());
+    if (BD.mode === 'top') return topView(box, posts);
+    if (BD.mode === 'list') return rowsView(box, posts);
     box.appendChild(el('p', 'bd-sub', '이번 주 주보와 지난 주보를 볼 수 있습니다. 눌러서 크게 보세요.'));
     var grid = el('div', 'bd-grid');
     posts.slice(0, BD.shown).forEach(function (p, i) {
@@ -2729,6 +2732,103 @@
     });
     box.appendChild(grid);
     if (posts.length > BD.shown) box.appendChild(btn('이전 주보 더 보기 (+' + (posts.length - BD.shown) + ') ▼', 'btn ghost bd-more', function () { BD.shown += 12; paintBoard(true); }));
+    return box;
+  }
+
+  /* ---- 보기 방식: 위에 크게 / 카드 / 목록 (고른 방식은 이 기기에 기억됩니다) ---- */
+  function modeBar() {
+    var bar = el('div', 'bd-mode'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '보기 방식');
+    bar.appendChild(el('span', 'bd-mode-l', '보기 방식'));
+    [['top', '🖼 위에 크게'], ['grid', '▦ 카드'], ['list', '☰ 목록']].forEach(function (m) {
+      var b = el('button', 'bd-mode-b' + (BD.mode === m[0] ? ' on' : ''), m[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(BD.mode === m[0]));
+      b.addEventListener('click', function () {
+        BD.mode = m[0]; BD.cur = ''; BD.page = 0; BD.listY = 0;
+        try { localStorage.setItem('bdMode', m[0]); } catch (e) { }
+        paintBoard();
+      });
+      bar.appendChild(b);
+    });
+    return bar;
+  }
+  function rowsView(box, posts) {
+    var ul = el('div', 'bd-rows');
+    posts.slice(0, BD.shown * 2).forEach(function (p, i) {
+      var r = el('button', 'bd-row'); r.type = 'button';
+      r.appendChild(el('span', 'bd-rdate', mdDate(p['날짜'])));
+      var tt = el('span', 'bd-rtitle', p['제목'] || '주보'); if (i === 0) tt.appendChild(el('em', 'bd-rnew', '최신'));
+      r.appendChild(tt);
+      var n = bdImages(p).length; r.appendChild(el('span', 'bd-rcnt', n > 1 ? n + '쪽' : (!n && p['파일'] ? 'PDF' : '')));
+      r.addEventListener('click', function () { showPost(p.ID); });
+      ul.appendChild(r);
+    });
+    box.appendChild(ul);
+    if (posts.length > BD.shown * 2) box.appendChild(btn('이전 주보 더 보기 (+' + (posts.length - BD.shown * 2) + ') ▼', 'btn ghost bd-more', function () { BD.shown += 12; paintBoard(true); }));
+    return box;
+  }
+  // 위에 크게: 가장 최근 주보를 위쪽에 크게 보여 주고, 지난 주보는 아래에 작은 카드로
+  function topView(box, posts) {
+    var main = (BD.cur && findPost(BD.cur)) || posts[0], latest = posts[0];
+    var imgs = bdImages(main), title = main['제목'] || '주보';
+    if (BD.page >= imgs.length) BD.page = 0;
+    var sec = el('section', 'bd-main');
+    if (imgs.length) {
+      var pg = BD.page, fig = el('figure', 'bd-big'), im = el('img'); im.alt = title + ' ' + (pg + 1) + '쪽'; im.src = pthumb(imgs[pg], 1600);
+      im.addEventListener('click', function () { openViewer({ '이름': title + (imgs.length > 1 ? ' (' + (pg + 1) + '/' + imgs.length + '쪽)' : ''), '종류': 'image', '파일': imgs[pg] }); });
+      im.onerror = function () { fig.textContent = ''; fig.appendChild(boardMsg('사진을 불러올 수 없습니다.')); };
+      fig.appendChild(im); sec.appendChild(fig);
+      sec.appendChild(el('p', 'bd-tip', '사진을 누르면 더 크게 보고 내려받을 수 있습니다.'));
+      if (imgs.length > 1) {
+        var pager = el('div', 'bd-pager');
+        var pv = btn('‹ 이전 쪽', 'btn sm ghost', function () { BD.page = pg - 1; paintBoard(true); }); pv.disabled = pg === 0;
+        var nx = btn('다음 쪽 ›', 'btn sm ghost', function () { BD.page = pg + 1; paintBoard(true); }); nx.disabled = pg === imgs.length - 1;
+        pager.appendChild(pv);
+        imgs.forEach(function (u, i) { var c = el('button', 'bd-pg' + (i === pg ? ' on' : ''), String(i + 1)); c.type = 'button'; c.setAttribute('aria-label', (i + 1) + '쪽'); c.addEventListener('click', function () { BD.page = i; paintBoard(true); }); pager.appendChild(c); });
+        pager.appendChild(nx); sec.appendChild(pager);
+      }
+    } else if (main['파일']) {
+      var pb0 = btn('📄 PDF 주보 열기', 'btn bd-bigpdf', function () { openViewer({ '이름': title, '종류': 'pdf', '파일': main['파일'] }); });
+      sec.appendChild(pb0);
+    }
+    var info = el('div', 'bd-minfo');
+    var tags = el('p', 'bd-mtags');
+    if (main.ID === latest.ID) tags.appendChild(el('span', 'bd-mnew', '최신'));
+    tags.appendChild(el('span', null, kDate(main['날짜'])));
+    info.appendChild(tags);
+    info.appendChild(el('h3', 'bd-ptitle', title));
+    var tl = el('div', 'bd-ptools');
+    if (main.ID !== latest.ID) tl.appendChild(btn('‹ 최신 주보로', 'btn sm', function () { BD.cur = ''; BD.page = 0; paintBoard(); $('bdBody').scrollTop = 0; }));
+    if (main['파일'] && imgs.length) tl.appendChild(btn('📄 PDF로 보기', 'btn sm ghost', function () { openViewer({ '이름': title, '종류': 'pdf', '파일': main['파일'] }); }));
+    if (ADMIN) {
+      tl.appendChild(btn('✏️ 수정', 'btn sm ghost', function () { openBulletinForm(main); }));
+      tl.appendChild(btn('삭제', 'btn sm ghost danger-t', function () {
+        if (!confirm('이 주보를 정말 삭제할까요? 되돌릴 수 없습니다.')) return;
+        call({ action: 'bulletinDelete', id: main.ID }).then(function (j) { BD.posts = j.posts || []; BD.cur = ''; BD.page = 0; toast('삭제했습니다.'); paintBoard(); }).catch(function (e) { toast(e.message, 'err'); });
+      }));
+    }
+    if (tl.childNodes.length) info.appendChild(tl);
+    if (main['내용']) info.appendChild(el('div', 'bd-text', main['내용']));
+    sec.appendChild(info); box.appendChild(sec);
+    var rest = posts.filter(function (p) { return p.ID !== main.ID; });
+    if (rest.length) {
+      var h = el('h3', 'sm-sh', '지난 주보'); h.appendChild(el('small', null, rest.length + '개')); box.appendChild(h);
+      var grid = el('div', 'bd-grid bd-grid-s');
+      rest.slice(0, BD.shown).forEach(function (p) {
+        var c = el('button', 'bd-card'); c.type = 'button';
+        var ims = bdImages(p), th = el('span', 'bd-thumb');
+        if (ims.length) {
+          var i2 = el('img'); i2.alt = ''; i2.loading = 'lazy'; i2.src = pthumb(ims[0], 360);
+          i2.onerror = function () { this.remove(); th.classList.add('none'); th.appendChild(el('span', 'bd-ph', '📰')); };
+          th.appendChild(i2);
+        } else { th.classList.add('none'); th.appendChild(el('span', 'bd-ph', p['파일'] ? '📄' : '📰')); }
+        if (ims.length > 1) th.appendChild(el('span', 'bd-tag cnt', ims.length + '쪽'));
+        c.appendChild(th);
+        var tx = el('span', 'bd-ctx'); tx.appendChild(el('small', 'bd-cdate', mdDate(p['날짜']))); tx.appendChild(el('strong', null, p['제목'] || '주보')); c.appendChild(tx);
+        c.addEventListener('click', function () { BD.cur = p.ID; BD.page = 0; paintBoard(); $('bdBody').scrollTop = 0; });
+        grid.appendChild(c);
+      });
+      box.appendChild(grid);
+      if (rest.length > BD.shown) box.appendChild(btn('이전 주보 더 보기 (+' + (rest.length - BD.shown) + ') ▼', 'btn ghost bd-more', function () { BD.shown += 12; paintBoard(true); }));
+    }
     return box;
   }
 
