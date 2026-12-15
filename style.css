@@ -1534,3 +1534,11 @@ body.bd-open{overflow:hidden}
 .sm-retry{display:flex;margin:0 auto}
 .sm-pv{display:block;width:100%;max-width:240px;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-sm,8px);margin-top:8px;border:1px solid var(--line)}
 @media (max-width:640px){.sm-title{font-size:20px}.sm-play{width:60px;height:60px;font-size:24px}.sm-player{border-radius:var(--r-sm,10px)}.sm-grid{gap:10px}}
+.sm-toc{position:sticky;top:0;z-index:3;display:flex;gap:8px;margin:-18px -16px 16px;padding:10px 16px;background:var(--page,var(--bg));border-bottom:1px solid var(--line2,var(--line));overflow-x:auto}
+.sm-toc-b{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.sm-toc-b small{color:var(--muted);font-size:12px;font-weight:600}
+.sm-toc-b.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.sm-toc-b:disabled{opacity:.45;cursor:default}
+.sm-toc-b:not(:disabled):hover{background:var(--subtle)}
+.sm-sec{scroll-margin-top:64px}
+@media (max-width:640px){.sm-toc{margin:-14px -12px 14px;padding:8px 12px}}

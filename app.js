@@ -2625,7 +2625,7 @@
       var r = el('div', 'bd'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '주보 게시판');
       var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
       var back = btn('‹ 홈으로', 'bd-back', onBoardBack); back.id = 'bdBack';
-      var ttl = el('h2', 'bd-title', '📰 주보 게시판'), act = el('span', 'bd-btns'); act.id = 'bdAct';
+      var ttl = el('h2', 'bd-title', '📰 ' + appNameOf('board', '주보 게시판')), act = el('span', 'bd-btns'); act.id = 'bdAct'; ttl.id = 'bdTitle';
       hin.appendChild(back); hin.appendChild(ttl); hin.appendChild(act); head.appendChild(hin);
       var body = el('div', 'bd-body'); body.id = 'bdBody';
       r.appendChild(head); r.appendChild(body);
@@ -2679,6 +2679,7 @@
       if (hstate() === 2) setTimeout(function () { history.back(); }, 0);
     }
     $('bdBack').textContent = BD.view ? '‹ 목록' : '‹ 홈으로';
+    $('bdTitle').textContent = '📰 ' + appNameOf('board', '주보 게시판');
     var act = $('bdAct'); act.textContent = '';
     if (ADMIN) act.appendChild(btn('＋ 주보 올리기', 'btn sm', function () { openBulletinForm(null); }));
     var body = $('bdBody'), y = keepY ? body.scrollTop : 0;
@@ -2872,6 +2873,18 @@
     return m ? m[1] : (/^[\w-]{11}$/.test(s) ? s : '');
   }
   function ytThumb(id, big) { return 'https://i.ytimg.com/vi/' + id + (big ? '/maxresdefault.jpg' : '/mqdefault.jpg'); }
+  // 내가 정한 날짜가 늦은 것이 먼저, 날짜가 같으면 나중에 올린 것이 먼저
+  function smSort(l) {
+    return (l || []).slice().sort(function (a, b) {
+      return String(b['날짜']).localeCompare(String(a['날짜'])) || String(b['작성일'] || '').localeCompare(String(a['작성일'] || ''));
+    });
+  }
+  // 페이지 제목은 홈 화면의 앱 이름을 따라갑니다 (앱 이름을 바꾸면 여기도 바뀜)
+  function appNameOf(kind, fallback) {
+    var l = (DATA && DATA.apps) || [];
+    for (var i = 0; i < l.length; i++) if (appKind(l[i]) === kind && (l[i]['이름'] || '').trim()) return l[i]['이름'].trim();
+    return fallback;
+  }
   function smFind(id) { var l = SM.items || []; for (var i = 0; i < l.length; i++) if (l[i].ID === id) return l[i]; return null; }
   function smOf(kind) { return (SM.items || []).filter(function (x) { return x['구분'] === kind; }); }
   function smMain() {   // 지금 위에 떠 있는 영상: 고른 것, 없으면 가장 최근 주일설교(그것도 없으면 가장 최근 영상)
@@ -2886,7 +2899,7 @@
       .then(function (j) {
         if (!j.ok) throw new Error(j.error || '오류');
         if (!j.items) throw new Error(ADMIN ? '서버가 아직 옛 버전입니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.' : '설교 영상을 불러오지 못했습니다.');
-        SM.items = j.items; SM.err = '';
+        SM.items = smSort(j.items); SM.err = '';
       })
       .catch(function (e) { if (!SM.items) SM.err = (e && e.message && !/fetch|network|Failed/i.test(e.message)) ? e.message : '설교 영상을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'; });
   }
@@ -2896,7 +2909,7 @@
     var r = el('div', 'bd sm'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '설교 영상');
     var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
     var back = btn('‹ 홈으로', 'bd-back', requestCloseSermons);
-    var ttl = el('h2', 'bd-title', '🎬 설교 영상'), act = el('span', 'bd-btns'); act.id = 'smAct';
+    var ttl = el('h2', 'bd-title', '🎬 ' + appNameOf('sermon', '설교 영상')), act = el('span', 'bd-btns'); act.id = 'smAct'; ttl.id = 'smTitle';
     hin.appendChild(back); hin.appendChild(ttl); hin.appendChild(act); head.appendChild(hin);
     var body = el('div', 'bd-body'); body.id = 'smBody';
     r.appendChild(head); r.appendChild(body);
@@ -2966,6 +2979,7 @@
   function paintSermons(keepY) {
     var r = SM.root; if (!r) return;
     SM.adm = ADMIN;
+    var nm = appNameOf('sermon', '설교 영상'); $('smTitle').textContent = '🎬 ' + nm; r.setAttribute('aria-label', nm);
     var act = $('smAct'); act.textContent = '';
     if (ADMIN) act.appendChild(btn('＋ 설교 올리기', 'btn sm', function () { openSermonForm(null); }));
     var body = $('smBody'), y = keepY ? body.scrollTop : 0;
@@ -3003,17 +3017,17 @@
       tools.appendChild(btn('✏️ 수정', 'btn sm ghost', function () { openSermonForm(main); }));
       tools.appendChild(btn('삭제', 'btn sm ghost danger-t', function () {
         if (!confirm('이 설교 영상을 목록에서 지울까요? (유튜브 영상은 그대로 남습니다)')) return;
-        call({ action: 'sermonDelete', id: main.ID }).then(function (j) { SM.items = j.items || []; SM.cur = ''; SM.play = false; toast('삭제했습니다.'); paintSermons(); }).catch(function (e) { toast(e.message, 'err'); });
+        call({ action: 'sermonDelete', id: main.ID }).then(function (j) { SM.items = smSort(j.items); SM.cur = ''; SM.play = false; toast('삭제했습니다.'); paintSermons(); }).catch(function (e) { toast(e.message, 'err'); });
       }));
     }
     info.appendChild(tools); m.appendChild(info); wrap.appendChild(m);
-    // ── 아래: 새벽예배 · 수요예배 · 지난 주일설교 (작은 그림) ──
-    [['새벽', '새벽예배', '🌅'], ['수요', '수요예배', '🕊️'], ['주일', '지난 주일설교', '📖']].forEach(function (k) {
+    // ── 아래: 예배별 모음 (작은 그림) ──
+    var secs = {};
+    [['주일', '주일설교', '📖'], ['새벽', '새벽예배', '🌅'], ['수요', '수요예배', '🕊️']].forEach(function (k) {
       var list = smOf(k[0]);
-      if (k[0] === '주일') list = list.slice(1);   // 최신 주일설교는 맨 위에 있으므로 그 이전 것만
       if (!list.length) return;
       var n = SM.shown[k[0]] || 6;
-      var sec = el('section', 'sm-sec');
+      var sec = el('section', 'sm-sec'); secs[k[0]] = sec;
       var h = el('h3', 'sm-sh'); h.appendChild(el('span', 'sm-shi', k[2])); h.appendChild(document.createTextNode(k[1])); h.appendChild(el('small', null, list.length + '개'));
       sec.appendChild(h);
       var grid = el('div', 'sm-grid');
@@ -3022,6 +3036,16 @@
       if (list.length > n) sec.appendChild(btn('이전 영상 더 보기 (+' + (list.length - n) + ') ▼', 'btn ghost sm-more', function () { SM.shown[k[0]] = n + 6; paintSermons(true); }));
       wrap.appendChild(sec);
     });
+    // ── 맨 위: 예배별 목차 (누르면 그 예배 모음으로 이동) ──
+    var toc = el('nav', 'sm-toc'); toc.setAttribute('aria-label', '예배별 목차');
+    [['주일', '주일설교', '📖'], ['새벽', '새벽예배', '🌅'], ['수요', '수요예배', '🕊️']].forEach(function (k) {
+      var cnt = smOf(k[0]).length;
+      var b = el('button', 'sm-toc-b' + (main['구분'] === k[0] ? ' on' : '')); b.type = 'button'; b.disabled = !cnt;
+      b.appendChild(el('span', 'sm-shi', k[2])); b.appendChild(document.createTextNode(k[1])); b.appendChild(el('small', null, String(cnt)));
+      b.addEventListener('click', function () { if (secs[k[0]]) secs[k[0]].scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      toc.appendChild(b);
+    });
+    wrap.insertBefore(toc, wrap.firstChild);
     body.appendChild(wrap);
     body.scrollTop = y;
   }
@@ -3064,11 +3088,11 @@
         if (v.ID) x.ID = v.ID;
         return call({ action: 'sermonSave', item: x }).then(function (j) {
           if (!j.items) throw new Error('서버가 아직 옛 버전입니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.');
-          SM.items = j.items; SM.err = '';
+          SM.items = smSort(j.items); SM.err = '';
           return x['영상'];
         });
       },
-      onDelete: v.ID ? function () { return call({ action: 'sermonDelete', id: v.ID }).then(function (j) { SM.items = j.items || []; SM.cur = ''; SM.play = false; }); } : null,
+      onDelete: v.ID ? function () { return call({ action: 'sermonDelete', id: v.ID }).then(function (j) { SM.items = smSort(j.items); SM.cur = ''; SM.play = false; }); } : null,
       onDone: function (yid) {
         if (!SM.root) { openSermons(); return; }
         // 방금 올린(고친) 영상이 주일설교가 아니면 그대로 위에 띄워 줌
