@@ -56,9 +56,9 @@
   function isEmoji(s) { return !!s && !/^https?:|^\.?\.?\//.test(s) && s.length <= 12; }
   function byOrder(a, b) { return num(a['순서'], 999) - num(b['순서'], 999); }
   // 앱을 눌렀을 때 열리는 것: link(링크 주소) / image(이미지 파일) / pdf(PDF 파일) / board(주보 게시판)
-  function appKind(a) { var k = (a['종류'] || '').trim(); return (k === 'image' || k === 'pdf' || k === 'board' || k === 'sermon' || k === 'give' || k === 'worship' || k === 'news') ? k : 'link'; }
+  function appKind(a) { var k = (a['종류'] || '').trim(); return (k === 'image' || k === 'pdf' || k === 'board' || k === 'sermon' || k === 'give' || k === 'worship' || k === 'news' || k === 'about') ? k : 'link'; }
   function isLocked(a) { return a.locked === '1' || a.locked === 1 || a.locked === true; }
-  function appUrl(a) { var k = appKind(a); return k === 'link' ? safeUrl(a['링크']) : (k === 'board' ? '#bulletin' : k === 'sermon' ? '#sermon' : k === 'give' ? '#give' : k === 'worship' ? '#worship' : k === 'news' ? '#news' : safeUrl(a['파일'])); }
+  function appUrl(a) { var k = appKind(a); return k === 'link' ? safeUrl(a['링크']) : (k === 'board' ? '#bulletin' : k === 'sermon' ? '#sermon' : k === 'give' ? '#give' : k === 'worship' ? '#worship' : k === 'news' ? '#news' : k === 'about' ? '#about' : safeUrl(a['파일'])); }
   function driveId(u) { var m = (u || '').match(/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?[^#]*id=)([\w-]+)/); return m ? m[1] : ''; }
 
   var toastTimer;
@@ -126,7 +126,7 @@
   var ICON_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort(function (a, b) { return b.length - a.length; })
     .map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')\\uFE0F?', 'g');
   // 사용자가 쓴 글(앱 이름·카테고리 이름 등)은 건드리지 않고, 화면의 도구·표시·아이콘 영역만 바꿉니다.
-  var ICON_SCOPE = '.bd-head, .bd-btns, .bd-thumb, .bd-nav, .bd-mode, .bd-main, .bd-minfo, .sm-main, .sm-thumb, .sm-sec, .gv-body, .gv-note, .ws-body, .nw-body, .top, .adminbar, .member-row, .foot, .tabbar, .modal, .toast, .sec-tools, .app-ico, .dd-ico, .app-vis, .app-kind, .cell-tools, .badge, .inapp-bar, .totop, .mv';
+  var ICON_SCOPE = '.bd-head, .bd-btns, .bd-thumb, .bd-nav, .bd-mode, .bd-main, .bd-minfo, .sm-main, .sm-thumb, .sm-sec, .gv-body, .gv-note, .ws-body, .nw-body, .ab-tabs, .ab-body, .top, .adminbar, .member-row, .foot, .tabbar, .modal, .toast, .sec-tools, .app-ico, .dd-ico, .app-vis, .app-kind, .cell-tools, .badge, .inapp-bar, .totop, .mv';
   function iconEl(name) {
     var sp = document.createElement('span');
     sp.className = 'ic ic-' + name; sp.setAttribute('aria-hidden', 'true');
@@ -803,6 +803,8 @@
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openBoard(); });
         } else if (kind === 'sermon') {   // 설교 영상 페이지
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openSermons(); });
+        } else if (kind === 'about') {   // 교회 소개 페이지
+          card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openAbout(); });
         } else if (kind === 'news') {   // 교우소식 게시판
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openNews(); });
         } else if (kind === 'worship') {   // 예배 안내 페이지
@@ -993,6 +995,7 @@
     if (GV && GV.root && GV.adm !== ADMIN) paintGive();
     if (WS && WS.root && WS.adm !== ADMIN) paintWorship();
     if (NW && NW.root && NW.adm !== ADMIN) paintNews(true);
+    if (AB && AB.root && AB.adm !== ADMIN) paintAbout(true);
     if (SM && SM.root && SM.adm !== ADMIN) paintSermons(true);   // 게시판이 열려 있으면 관리자 단추(올리기·수정)도 맞춰 바꿈
     var bar = $('adminBar'), link = $('adminLink');
     link.hidden = !API || ADMIN;
@@ -1019,6 +1022,7 @@
       ['교회 앱', [['＋', '앱 추가', function () { openAppForm(null); }], ['🎨', '앱 모양 · 배열', openDecorForm], ['🗂', '카테고리 관리', openCategoryManager]]],
       ['주보', [['📰', '주보 올리기', function () { openBulletinForm(null); }], ['📋', '주보 게시판 열기', function () { openBoard(); }]]],
       ['설교 영상', [['🎬', '설교 올리기', function () { openSermonForm(null); }], ['📺', '설교 영상 페이지 열기', function () { openSermons(); }]]],
+      ['교회 소개', [['✏️', '카테고리·이미지 고치기', function () { openAboutForm(0); }], ['＋', '카테고리 추가', function () { openAboutForm(-1); }], ['📄', '교회 소개 페이지 열기', function () { openAbout(); }]]],
       ['교우소식', [['✏️', '교우소식 글쓰기', function () { openNewsForm(null); }], ['👥', '교우소식 열기', function () { openNews(); }]]],
       ['예배 안내', [['⛪', '예배 안내 고치기', function () { openWorshipForm(); }], ['📄', '예배 안내 페이지 열기', function () { openWorship(); }]]],
       ['온라인 헌금', [['💝', '헌금 안내 고치기', function () { openGiveForm(); }], ['📄', '온라인 헌금 페이지 열기', function () { openGive(); }]]],
@@ -1294,13 +1298,13 @@
     var boardP = el('div', 'fpanel');
     var BOARD_NOTE = '📰 이 앱을 누르면 [주보 게시판] 페이지가 열립니다. 주보 사진·PDF와 짧은 글은 게시판 안의 [＋ 주보 올리기] 버튼으로 올립니다. (게시판의 글은 로그인하지 않은 방문자도 볼 수 있습니다.)';
     function apply() {
-      linkP.hidden = st.type !== 'link'; fileP.hidden = st.type !== 'image' && st.type !== 'pdf'; boardP.hidden = st.type !== 'board' && st.type !== 'sermon' && st.type !== 'give' && st.type !== 'worship' && st.type !== 'news'; boardP.textContent = ''; boardP.appendChild(el('p', 'mf-note', st.type === 'news' ? '👥 이 앱을 누르면 [교우소식] 게시판이 열립니다. 글은 게시판 안의 [＋ 글쓰기] 버튼으로 올리며, 사진과 링크를 붙일 수 있습니다. (누구나 읽을 수 있고, 글쓰기는 관리자만 할 수 있습니다.)' : st.type === 'worship' ? '⛪ 이 앱을 누르면 [예배 안내] 페이지가 열립니다. 예배 이름·시간·장소는 관리자 메뉴의 [예배 안내 → 예배 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'give' ? '💝 이 앱을 누르면 [온라인 헌금] 페이지가 열립니다. 교회 계좌와 안내 문구가 나오고, 문구와 계좌는 관리자 메뉴의 [온라인 헌금 → 헌금 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'sermon' ? '🎬 이 앱을 누르면 [설교 영상] 페이지가 열립니다. 영상은 유튜브 주소만 붙여 넣으면 되고, 페이지 안의 [＋ 설교 올리기] 버튼으로 올립니다. 위에는 늘 최신 주일설교가, 아래에는 새벽예배·수요예배가 작은 그림으로 나옵니다. (누구나 볼 수 있습니다.)' : BOARD_NOTE));
+      linkP.hidden = st.type !== 'link'; fileP.hidden = st.type !== 'image' && st.type !== 'pdf'; boardP.hidden = st.type !== 'board' && st.type !== 'sermon' && st.type !== 'give' && st.type !== 'worship' && st.type !== 'news' && st.type !== 'about'; boardP.textContent = ''; boardP.appendChild(el('p', 'mf-note', st.type === 'about' ? '⛪ 이 앱을 누르면 [교회 소개] 페이지가 열립니다. 위쪽에 카테고리(처음에는 담임목사 · 섬기는 분)가 나오고, 카테고리마다 이미지를 올립니다. 카테고리 추가·삭제·이름 바꾸기는 페이지 안의 [＋ 카테고리], [✏️ 이 카테고리 고치기]에서 합니다. (누구나 볼 수 있습니다.)' : st.type === 'news' ? '👥 이 앱을 누르면 [교우소식] 게시판이 열립니다. 글은 게시판 안의 [＋ 글쓰기] 버튼으로 올리며, 사진과 링크를 붙일 수 있습니다. (누구나 읽을 수 있고, 글쓰기는 관리자만 할 수 있습니다.)' : st.type === 'worship' ? '⛪ 이 앱을 누르면 [예배 안내] 페이지가 열립니다. 예배 이름·시간·장소는 관리자 메뉴의 [예배 안내 → 예배 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'give' ? '💝 이 앱을 누르면 [온라인 헌금] 페이지가 열립니다. 교회 계좌와 안내 문구가 나오고, 문구와 계좌는 관리자 메뉴의 [온라인 헌금 → 헌금 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'sermon' ? '🎬 이 앱을 누르면 [설교 영상] 페이지가 열립니다. 영상은 유튜브 주소만 붙여 넣으면 되고, 페이지 안의 [＋ 설교 올리기] 버튼으로 올립니다. 위에는 늘 최신 주일설교가, 아래에는 새벽예배·수요예배가 작은 그림으로 나옵니다. (누구나 볼 수 있습니다.)' : BOARD_NOTE));
       seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === st.type); b.setAttribute('aria-pressed', String(b.dataset.t === st.type)); });
       fileIn.accept = st.type === 'pdf' ? 'application/pdf,.pdf' : 'image/*';
       hint.textContent = st.type === 'pdf' ? 'PDF는 10MB 이하만 올릴 수 있습니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.' : '📐 권장 크기: 주보·포스터는 1240×1754px(A4 세로), 가로 안내문은 1600×900px. 큰 사진은 자동으로 줄어서 올라갑니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.';
       refresh();
     }
-    [['link', '🔗 링크 주소'], ['image', '🖼 이미지 파일'], ['pdf', '📄 PDF 파일'], ['board', '📰 주보 게시판'], ['sermon', '🎬 설교 영상'], ['give', '💝 온라인 헌금'], ['worship', '⛪ 예배 안내'], ['news', '👥 교우소식']].forEach(function (t) {
+    [['link', '🔗 링크 주소'], ['image', '🖼 이미지 파일'], ['pdf', '📄 PDF 파일'], ['board', '📰 주보 게시판'], ['sermon', '🎬 설교 영상'], ['give', '💝 온라인 헌금'], ['worship', '⛪ 예배 안내'], ['news', '👥 교우소식'], ['about', '⛪ 교회 소개']].forEach(function (t) {
       var b = el('button', null, t[1]); b.type = 'button';
       b.addEventListener('click', function () {
         if (st.type !== 'link' && t[0] !== 'link' && st.type !== t[0]) { st.file = ''; st.fname = ''; urlIn.value = ''; }   // 이미지 ↔ PDF 로 바꾸면 올린 파일을 비움
@@ -1420,7 +1424,7 @@
           if (!t.link) return '연결할 주소(링크)를 입력해 주세요.';
           if (!/^https?:\/\//i.test(t.link) && /^[^\s\/:]+\.[^\s\/]+/.test(t.link)) t.link = 'https://' + t.link;
           if (!/^https?:\/\/\S+$/i.test(t.link)) return '연결할 주소는 https:// 로 시작하는 인터넷 주소여야 합니다.';
-        } else if (t.type !== 'board' && t.type !== 'sermon' && t.type !== 'give' && t.type !== 'worship' && t.type !== 'news') {
+        } else if (t.type !== 'board' && t.type !== 'sermon' && t.type !== 'give' && t.type !== 'worship' && t.type !== 'news' && t.type !== 'about') {
           if (!t.file) return (t.type === 'pdf' ? 'PDF' : '이미지') + ' 파일을 올리거나 파일 주소를 입력해 주세요.';
           if (!/^(https?:\/\/\S+|assets\/\S+)$/i.test(t.file)) return '파일 주소는 https:// 또는 assets/ 로 시작해야 합니다.';
         }
@@ -1428,7 +1432,7 @@
       onSave: function (v) {
         var t = v.__target; delete v.__target;
         var isLink = t.type === 'link';
-        var isBoard = t.type === 'board' || t.type === 'sermon' || t.type === 'give' || t.type === 'worship' || t.type === 'news';
+        var isBoard = t.type === 'board' || t.type === 'sermon' || t.type === 'give' || t.type === 'worship' || t.type === 'news' || t.type === 'about';
         v['종류'] = isLink ? '' : t.type; v['링크'] = isLink ? t.link : ''; v['파일'] = (isLink || isBoard) ? '' : t.file; v['파일명'] = (isLink || isBoard) ? '' : (t.fname || '');
         var st = v.__style; delete v.__style;
         v['배경색'] = st.bg; v['투명도'] = st.op; v['글자색'] = st.tc;
@@ -3818,6 +3822,128 @@
     });
   }
   if (location.hash === '#news') openNews(null, true);
+
+  /* ================= 교회 소개 ================= */
+  // 앱의 [누르면 열리는 것]을 '교회 소개'로 하면 열립니다. 위쪽에 카테고리(담임목사 · 섬기는 분 …)가 나오고,
+  // 고른 카테고리는 밑줄로 표시되며 안에는 이미지(와 짧은 글)가 나옵니다. 내용은 시트 '설정' 탭의 '교회소개' 한 칸에 저장됩니다.
+  var AB = { root: null, cur: 0, base: false, closing: false, key: null, adm: false };
+  var AB_DEF = [{ n: '담임목사', t: '', imgs: [] }, { n: '섬기는 분', t: '', imgs: [] }];
+  function abTabs() {
+    var o = null; try { o = JSON.parse(S()['교회소개'] || 'null'); } catch (e) { o = null; }
+    if (!o || !Array.isArray(o.tabs)) return AB_DEF.map(function (x) { return { n: x.n, t: '', imgs: [] }; });
+    var l = o.tabs.filter(function (x) { return x && typeof x.n === 'string' && x.n.trim(); }).slice(0, 12).map(function (x) {
+      return { n: x.n.trim().slice(0, 30), t: typeof x.t === 'string' ? x.t.slice(0, 1000) : '', imgs: (Array.isArray(x.imgs) ? x.imgs : []).filter(function (u) { return typeof u === 'string' && u.trim(); }).slice(0, 20) };
+    });
+    return l.length ? l : AB_DEF.map(function (x) { return { n: x.n, t: '', imgs: [] }; });
+  }
+  function saveAbout(tabs) {
+    var value = JSON.stringify({ tabs: tabs });
+    return saveSettings({ '교회소개': value }).then(function (j) {
+      if ((S()['교회소개'] || '') !== value) throw new Error('저장되지 않았습니다. Apps Script에 새 Code.gs를 붙여넣고 [배포 관리 → 새 버전]으로 다시 배포해 주세요.');
+      return j;
+    });
+  }
+  function openAbout(fromHash) {
+    if (AB.root) return;
+    var r = el('div', 'bd ab'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '교회 소개');
+    var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
+    var back = btn('‹ 홈으로', 'bd-back', requestCloseAbout);
+    var ttl = el('h2', 'bd-title', '⛪ ' + appNameOf('about', '교회 소개')), act = el('span', 'bd-btns'); act.id = 'abAct'; ttl.id = 'abTitle';
+    hin.appendChild(back); hin.appendChild(ttl); hin.appendChild(act); head.appendChild(hin);
+    var body = el('div', 'bd-body'); body.id = 'abBody';
+    r.appendChild(head); r.appendChild(body);
+    document.body.appendChild(r); document.body.classList.add('bd-open');
+    AB.root = r; AB.cur = 0; AB.base = false; AB.closing = false;
+    try {
+      if (fromHash) history.replaceState({ ab: 1 }, '', '#about');
+      else { history.pushState({ ab: 1 }, '', '#about'); AB.base = true; }
+    } catch (e) { }
+    AB.key = function (e) { if (e.key === 'Escape' && !modalEl) requestCloseAbout(); };
+    document.addEventListener('keydown', AB.key);
+    paintAbout();
+  }
+  function closeAbout() {
+    if (!AB.root) return;
+    document.removeEventListener('keydown', AB.key);
+    AB.root.remove(); AB.root = null; AB.closing = false; AB.base = false;
+    document.body.classList.remove('bd-open');
+    if (location.hash === '#about') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+  }
+  function requestCloseAbout() {
+    if (AB.base) { AB.closing = true; history.go(-1); setTimeout(function () { if (AB.root && AB.closing) closeAbout(); }, 400); }
+    else closeAbout();
+  }
+  window.addEventListener('popstate', function () {
+    if (!AB.root) { if (location.hash === '#about') openAbout(true); return; }
+    var s = history.state;
+    if (AB.closing || !s || !s.ab) closeAbout();
+  });
+
+  function paintAbout(keepY) {
+    var r = AB.root; if (!r) return;
+    AB.adm = ADMIN;
+    var tabs = abTabs(); if (AB.cur >= tabs.length) AB.cur = Math.max(0, tabs.length - 1);
+    var nm = appNameOf('about', '교회 소개'); $('abTitle').textContent = '⛪ ' + nm; r.setAttribute('aria-label', nm);
+    var act = $('abAct'); act.textContent = '';
+    if (ADMIN) {
+      act.appendChild(btn('＋ 카테고리', 'btn sm ghost', function () { openAboutForm(-1); }));
+      act.appendChild(btn('✏️ 이 카테고리 고치기', 'btn sm', function () { openAboutForm(AB.cur); }));
+    }
+    var body = $('abBody'), y = keepY ? body.scrollTop : 0; body.textContent = '';
+    var bar = el('nav', 'ab-tabs'); bar.setAttribute('aria-label', '교회 소개 카테고리'); bar.setAttribute('role', 'tablist');
+    tabs.forEach(function (t, i) {
+      var b = el('button', 'ab-tab' + (i === AB.cur ? ' on' : ''), t.n); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(i === AB.cur));
+      b.addEventListener('click', function () { AB.cur = i; paintAbout(); var bd = $('abBody'); if (bd) bd.scrollTop = 0; });
+      bar.appendChild(b);
+    });
+    body.appendChild(bar);
+    var cur = tabs[AB.cur], wrap = el('div', 'bd-wrap ab-body'); wrap.setAttribute('role', 'tabpanel');
+    var imgs = cur.imgs.map(function (u) { return pthumb(u, 1600); }).filter(Boolean);
+    if (cur.t) cur.t.split(/\r?\n/).forEach(function (l) { if (l.trim()) wrap.appendChild(el('p', 'ab-t', l.trim())); });
+    imgs.forEach(function (src, i) {
+      var fig = el('figure', 'ab-pic'), im = el('img'); im.alt = cur.n + ' ' + (i + 1); im.loading = i ? 'lazy' : 'eager'; im.src = src;
+      im.addEventListener('click', function () { openViewer({ '이름': cur.n, '종류': 'image', '파일': cur.imgs[i] }); });
+      im.onerror = function () { fig.textContent = ''; fig.appendChild(boardMsg('이미지를 불러올 수 없습니다.')); };
+      fig.appendChild(im); wrap.appendChild(fig);
+    });
+    if (!imgs.length && !cur.t) {
+      wrap.appendChild(boardMsg(ADMIN ? '아직 내용이 없습니다. 위의 [✏️ 이 카테고리 고치기]에서 이미지를 올려 주세요.' : '준비 중입니다.', 'bd-empty'));
+    }
+    body.appendChild(wrap); body.scrollTop = y;
+  }
+
+  // 카테고리 추가(idx -1) · 고치기 · 순서 바꾸기 · 삭제
+  function openAboutForm(idx) {
+    var tabs = abTabs(), isNew = idx < 0, t = isNew ? { n: '', t: '', imgs: [] } : tabs[idx];
+    var name = fText('카테고리 이름', t.n, { req: true, max: 30, ph: '예) 담임목사, 섬기는 분, 교회 연혁' });
+    var text = fArea('짧은 글 (선택)', t.t, { rows: 3, max: 1000, hint: '이미지 위에 나오는 설명입니다. 줄을 바꾸면 문단이 나뉩니다.' });
+    var imgs = fImages('이미지', t.imgs, 20, { upLabel: '📷 이미지 올리기 (여러 장 가능)', unit: '', hint: '📐 가로 1200px 안팎의 세로로 긴 이미지(프로필·소개 포스터)가 좋습니다. 여러 장을 올리면 위에서 아래로 차례대로 나옵니다. ◀ ▶ 로 순서를 바꿀 수 있습니다.' });
+    var count = isNew ? tabs.length + 1 : tabs.length;
+    var posOpts = []; for (var i = 1; i <= count; i++) posOpts.push([String(i), i + '번째' + (i === 1 ? ' (맨 앞)' : i === count ? ' (맨 뒤)' : '')]);
+    var pos = fSelect('카테고리 순서', String(isNew ? count : idx + 1), posOpts);
+    formModal(isNew ? '카테고리 추가' : '카테고리 고치기 · ' + t.n, [
+      { k: 'n', f: name }, { k: 't', f: text }, { k: 'imgs', f: imgs }, { k: 'pos', f: pos }
+    ], {
+      submitLabel: isNew ? '추가' : '저장', successMsg: isNew ? '카테고리를 추가했습니다.' : '저장했습니다.',
+      note: isNew ? '' : '카테고리를 지우려면 아래 [삭제]를 누르세요. 그 안의 이미지도 함께 목록에서 빠집니다.',
+      onSave: function (v) {
+        var item = { n: v.n, t: v.t, imgs: v.imgs ? v.imgs.split('\n').filter(Boolean) : [] };
+        if (isNew) tabs.push(item); else tabs[idx] = item;
+        var to = Math.min(tabs.length, Math.max(1, +v.pos || 1)) - 1, from = isNew ? tabs.length - 1 : idx;
+        tabs.splice(to, 0, tabs.splice(from, 1)[0]);
+        AB.cur = to;
+        return saveAbout(tabs);
+      },
+      onDelete: !isNew ? function () {
+        if (tabs.length < 2) return Promise.reject(new Error('카테고리는 한 개 이상 있어야 합니다. 이름과 내용을 바꿔서 쓰세요.'));
+        tabs.splice(idx, 1); AB.cur = 0;
+        return saveAbout(tabs);
+      } : null,
+      onDone: function () { if (!AB.root) openAbout(); else paintAbout(true); },
+      after: function () { if (AB.root) paintAbout(true); }
+    });
+  }
+  if (location.hash === '#about') openAbout(true);
   // 고정 영역도 스크롤하면 부드럽게 나타나게
   reveal($('bannerSec'), 'sec:banner', 0);
   reveal($('mottoSec'), 'sec:motto', 0);

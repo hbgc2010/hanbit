@@ -1645,3 +1645,13 @@ body:not(.is-admin) .banner-sec:not([hidden]){margin-top:calc(-1 * var(--topH))}
 .nw-links{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .ws-addr{color:var(--primary);font-weight:600;text-decoration:underline}
 @media (max-width:480px){.nw-th{flex-basis:76px;height:76px}.nw-title{font-size:16px}}
+/* ===== 교회 소개: 위쪽 카테고리(고른 것은 밑줄) + 이미지 ===== */
+.ab-tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;padding:0 12px;background:var(--bg);border-bottom:1px solid var(--line2,var(--line));scrollbar-width:none}
+.ab-tabs::-webkit-scrollbar{display:none}
+.ab-tab{flex:0 0 auto;padding:14px 16px 11px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-size:17px;font-weight:600;cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
+.ab-tab:hover{color:var(--ink)}
+.ab-tab.on{color:var(--ink);font-weight:800;border-bottom-color:var(--primary)}
+.ab-body{max-width:820px}
+.ab-t{margin:0 0 12px;font-size:16px;line-height:1.75;color:var(--ink2);word-break:keep-all}
+.ab-pic{margin:0 0 14px}
+.ab-pic img{display:block;width:100%;height:auto;border-radius:var(--r-sm,10px);cursor:zoom-in}
