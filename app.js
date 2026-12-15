@@ -56,9 +56,9 @@
   function isEmoji(s) { return !!s && !/^https?:|^\.?\.?\//.test(s) && s.length <= 12; }
   function byOrder(a, b) { return num(a['순서'], 999) - num(b['순서'], 999); }
   // 앱을 눌렀을 때 열리는 것: link(링크 주소) / image(이미지 파일) / pdf(PDF 파일) / board(주보 게시판)
-  function appKind(a) { var k = (a['종류'] || '').trim(); return (k === 'image' || k === 'pdf' || k === 'board' || k === 'sermon' || k === 'give' || k === 'worship') ? k : 'link'; }
+  function appKind(a) { var k = (a['종류'] || '').trim(); return (k === 'image' || k === 'pdf' || k === 'board' || k === 'sermon' || k === 'give' || k === 'worship' || k === 'news') ? k : 'link'; }
   function isLocked(a) { return a.locked === '1' || a.locked === 1 || a.locked === true; }
-  function appUrl(a) { var k = appKind(a); return k === 'link' ? safeUrl(a['링크']) : (k === 'board' ? '#bulletin' : k === 'sermon' ? '#sermon' : k === 'give' ? '#give' : k === 'worship' ? '#worship' : safeUrl(a['파일'])); }
+  function appUrl(a) { var k = appKind(a); return k === 'link' ? safeUrl(a['링크']) : (k === 'board' ? '#bulletin' : k === 'sermon' ? '#sermon' : k === 'give' ? '#give' : k === 'worship' ? '#worship' : k === 'news' ? '#news' : safeUrl(a['파일'])); }
   function driveId(u) { var m = (u || '').match(/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?[^#]*id=)([\w-]+)/); return m ? m[1] : ''; }
 
   var toastTimer;
@@ -126,7 +126,7 @@
   var ICON_RE = new RegExp('(' + Object.keys(EMOJI_ICON).sort(function (a, b) { return b.length - a.length; })
     .map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')\\uFE0F?', 'g');
   // 사용자가 쓴 글(앱 이름·카테고리 이름 등)은 건드리지 않고, 화면의 도구·표시·아이콘 영역만 바꿉니다.
-  var ICON_SCOPE = '.bd-head, .bd-btns, .bd-thumb, .bd-nav, .bd-mode, .bd-main, .bd-minfo, .sm-main, .sm-thumb, .sm-sec, .gv-body, .gv-note, .ws-body, .top, .adminbar, .member-row, .foot, .tabbar, .modal, .toast, .sec-tools, .app-ico, .dd-ico, .app-vis, .app-kind, .cell-tools, .badge, .inapp-bar, .totop, .mv';
+  var ICON_SCOPE = '.bd-head, .bd-btns, .bd-thumb, .bd-nav, .bd-mode, .bd-main, .bd-minfo, .sm-main, .sm-thumb, .sm-sec, .gv-body, .gv-note, .ws-body, .nw-body, .top, .adminbar, .member-row, .foot, .tabbar, .modal, .toast, .sec-tools, .app-ico, .dd-ico, .app-vis, .app-kind, .cell-tools, .badge, .inapp-bar, .totop, .mv';
   function iconEl(name) {
     var sp = document.createElement('span');
     sp.className = 'ic ic-' + name; sp.setAttribute('aria-hidden', 'true');
@@ -803,6 +803,8 @@
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openBoard(); });
         } else if (kind === 'sermon') {   // 설교 영상 페이지
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openSermons(); });
+        } else if (kind === 'news') {   // 교우소식 게시판
+          card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openNews(); });
         } else if (kind === 'worship') {   // 예배 안내 페이지
           card.addEventListener('click', function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); openWorship(); });
         } else if (kind === 'give') {   // 온라인 헌금 페이지
@@ -990,6 +992,7 @@
     if (BD && BD.root) paintBoard();
     if (GV && GV.root && GV.adm !== ADMIN) paintGive();
     if (WS && WS.root && WS.adm !== ADMIN) paintWorship();
+    if (NW && NW.root && NW.adm !== ADMIN) paintNews(true);
     if (SM && SM.root && SM.adm !== ADMIN) paintSermons(true);   // 게시판이 열려 있으면 관리자 단추(올리기·수정)도 맞춰 바꿈
     var bar = $('adminBar'), link = $('adminLink');
     link.hidden = !API || ADMIN;
@@ -1016,6 +1019,7 @@
       ['교회 앱', [['＋', '앱 추가', function () { openAppForm(null); }], ['🎨', '앱 모양 · 배열', openDecorForm], ['🗂', '카테고리 관리', openCategoryManager]]],
       ['주보', [['📰', '주보 올리기', function () { openBulletinForm(null); }], ['📋', '주보 게시판 열기', function () { openBoard(); }]]],
       ['설교 영상', [['🎬', '설교 올리기', function () { openSermonForm(null); }], ['📺', '설교 영상 페이지 열기', function () { openSermons(); }]]],
+      ['교우소식', [['✏️', '교우소식 글쓰기', function () { openNewsForm(null); }], ['👥', '교우소식 열기', function () { openNews(); }]]],
       ['예배 안내', [['⛪', '예배 안내 고치기', function () { openWorshipForm(); }], ['📄', '예배 안내 페이지 열기', function () { openWorship(); }]]],
       ['온라인 헌금', [['💝', '헌금 안내 고치기', function () { openGiveForm(); }], ['📄', '온라인 헌금 페이지 열기', function () { openGive(); }]]],
       ['교회 일정', [['＋', '일정 추가', function () { openDdayForm(null); }], ['📆', '구글 캘린더', openGcalForm]]],
@@ -1290,13 +1294,13 @@
     var boardP = el('div', 'fpanel');
     var BOARD_NOTE = '📰 이 앱을 누르면 [주보 게시판] 페이지가 열립니다. 주보 사진·PDF와 짧은 글은 게시판 안의 [＋ 주보 올리기] 버튼으로 올립니다. (게시판의 글은 로그인하지 않은 방문자도 볼 수 있습니다.)';
     function apply() {
-      linkP.hidden = st.type !== 'link'; fileP.hidden = st.type !== 'image' && st.type !== 'pdf'; boardP.hidden = st.type !== 'board' && st.type !== 'sermon' && st.type !== 'give' && st.type !== 'worship'; boardP.textContent = ''; boardP.appendChild(el('p', 'mf-note', st.type === 'worship' ? '⛪ 이 앱을 누르면 [예배 안내] 페이지가 열립니다. 예배 이름·시간·장소는 관리자 메뉴의 [예배 안내 → 예배 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'give' ? '💝 이 앱을 누르면 [온라인 헌금] 페이지가 열립니다. 교회 계좌와 안내 문구가 나오고, 문구와 계좌는 관리자 메뉴의 [온라인 헌금 → 헌금 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'sermon' ? '🎬 이 앱을 누르면 [설교 영상] 페이지가 열립니다. 영상은 유튜브 주소만 붙여 넣으면 되고, 페이지 안의 [＋ 설교 올리기] 버튼으로 올립니다. 위에는 늘 최신 주일설교가, 아래에는 새벽예배·수요예배가 작은 그림으로 나옵니다. (누구나 볼 수 있습니다.)' : BOARD_NOTE));
+      linkP.hidden = st.type !== 'link'; fileP.hidden = st.type !== 'image' && st.type !== 'pdf'; boardP.hidden = st.type !== 'board' && st.type !== 'sermon' && st.type !== 'give' && st.type !== 'worship' && st.type !== 'news'; boardP.textContent = ''; boardP.appendChild(el('p', 'mf-note', st.type === 'news' ? '👥 이 앱을 누르면 [교우소식] 게시판이 열립니다. 글은 게시판 안의 [＋ 글쓰기] 버튼으로 올리며, 사진과 링크를 붙일 수 있습니다. (누구나 읽을 수 있고, 글쓰기는 관리자만 할 수 있습니다.)' : st.type === 'worship' ? '⛪ 이 앱을 누르면 [예배 안내] 페이지가 열립니다. 예배 이름·시간·장소는 관리자 메뉴의 [예배 안내 → 예배 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'give' ? '💝 이 앱을 누르면 [온라인 헌금] 페이지가 열립니다. 교회 계좌와 안내 문구가 나오고, 문구와 계좌는 관리자 메뉴의 [온라인 헌금 → 헌금 안내 고치기]에서 언제든 바꿀 수 있습니다. (누구나 볼 수 있습니다.)' : st.type === 'sermon' ? '🎬 이 앱을 누르면 [설교 영상] 페이지가 열립니다. 영상은 유튜브 주소만 붙여 넣으면 되고, 페이지 안의 [＋ 설교 올리기] 버튼으로 올립니다. 위에는 늘 최신 주일설교가, 아래에는 새벽예배·수요예배가 작은 그림으로 나옵니다. (누구나 볼 수 있습니다.)' : BOARD_NOTE));
       seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === st.type); b.setAttribute('aria-pressed', String(b.dataset.t === st.type)); });
       fileIn.accept = st.type === 'pdf' ? 'application/pdf,.pdf' : 'image/*';
       hint.textContent = st.type === 'pdf' ? 'PDF는 10MB 이하만 올릴 수 있습니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.' : '📐 권장 크기: 주보·포스터는 1240×1754px(A4 세로), 가로 안내문은 1600×900px. 큰 사진은 자동으로 줄어서 올라갑니다. 올린 파일은 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.';
       refresh();
     }
-    [['link', '🔗 링크 주소'], ['image', '🖼 이미지 파일'], ['pdf', '📄 PDF 파일'], ['board', '📰 주보 게시판'], ['sermon', '🎬 설교 영상'], ['give', '💝 온라인 헌금'], ['worship', '⛪ 예배 안내']].forEach(function (t) {
+    [['link', '🔗 링크 주소'], ['image', '🖼 이미지 파일'], ['pdf', '📄 PDF 파일'], ['board', '📰 주보 게시판'], ['sermon', '🎬 설교 영상'], ['give', '💝 온라인 헌금'], ['worship', '⛪ 예배 안내'], ['news', '👥 교우소식']].forEach(function (t) {
       var b = el('button', null, t[1]); b.type = 'button';
       b.addEventListener('click', function () {
         if (st.type !== 'link' && t[0] !== 'link' && st.type !== t[0]) { st.file = ''; st.fname = ''; urlIn.value = ''; }   // 이미지 ↔ PDF 로 바꾸면 올린 파일을 비움
@@ -1416,7 +1420,7 @@
           if (!t.link) return '연결할 주소(링크)를 입력해 주세요.';
           if (!/^https?:\/\//i.test(t.link) && /^[^\s\/:]+\.[^\s\/]+/.test(t.link)) t.link = 'https://' + t.link;
           if (!/^https?:\/\/\S+$/i.test(t.link)) return '연결할 주소는 https:// 로 시작하는 인터넷 주소여야 합니다.';
-        } else if (t.type !== 'board' && t.type !== 'sermon' && t.type !== 'give' && t.type !== 'worship') {
+        } else if (t.type !== 'board' && t.type !== 'sermon' && t.type !== 'give' && t.type !== 'worship' && t.type !== 'news') {
           if (!t.file) return (t.type === 'pdf' ? 'PDF' : '이미지') + ' 파일을 올리거나 파일 주소를 입력해 주세요.';
           if (!/^(https?:\/\/\S+|assets\/\S+)$/i.test(t.file)) return '파일 주소는 https:// 또는 assets/ 로 시작해야 합니다.';
         }
@@ -1424,7 +1428,7 @@
       onSave: function (v) {
         var t = v.__target; delete v.__target;
         var isLink = t.type === 'link';
-        var isBoard = t.type === 'board' || t.type === 'sermon' || t.type === 'give' || t.type === 'worship';
+        var isBoard = t.type === 'board' || t.type === 'sermon' || t.type === 'give' || t.type === 'worship' || t.type === 'news';
         v['종류'] = isLink ? '' : t.type; v['링크'] = isLink ? t.link : ''; v['파일'] = (isLink || isBoard) ? '' : t.file; v['파일명'] = (isLink || isBoard) ? '' : (t.fname || '');
         var st = v.__style; delete v.__style;
         v['배경색'] = st.bg; v['투명도'] = st.op; v['글자색'] = st.tc;
@@ -2947,14 +2951,16 @@
     return { node: w, label: label, get: function () { return t.value.trim(); } };
   }
   // 사진 여러 장 올리기: 이름순으로 올라가고, ◀ ▶ 로 순서를 바꾸고 ✕ 로 뺍니다.
-  function fImages(label, list, max) {
+  function fImages(label, list, max, o) {
+    o = o || {};
+    var UPL = o.upLabel || '📷 주보 사진 올리기 (여러 장 가능)', UN = o.unit == null ? '쪽' : o.unit;
     var items = list.slice(), w = el('div', 'mf'); w.appendChild(el('span', 'mf-l', label));
     var grid = el('div', 'bdimgs'), file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.multiple = true; file.hidden = true;
     function draw() {
       grid.textContent = ''; grid.hidden = !items.length;
       items.forEach(function (u, i) {
-        var c = el('div', 'bdimg'), im = el('img'); im.alt = (i + 1) + '쪽'; im.src = pthumb(u, 240); c.appendChild(im);
-        c.appendChild(el('span', 'bdimg-n', (i + 1) + '쪽'));
+        var c = el('div', 'bdimg'), im = el('img'); im.alt = (i + 1) + UN; im.src = pthumb(u, 240); c.appendChild(im);
+        c.appendChild(el('span', 'bdimg-n', (i + 1) + UN));
         var bs = el('span', 'bdimg-b');
         var l = btn('◀', 'adm-mini', function () { items.splice(i - 1, 0, items.splice(i, 1)[0]); draw(); }); l.disabled = i === 0; l.setAttribute('aria-label', (i + 1) + '쪽을 앞으로');
         var r = btn('▶', 'adm-mini', function () { items.splice(i + 1, 0, items.splice(i, 1)[0]); draw(); }); r.disabled = i === items.length - 1; r.setAttribute('aria-label', (i + 1) + '쪽을 뒤로');
@@ -2962,7 +2968,7 @@
         bs.appendChild(l); bs.appendChild(r); bs.appendChild(x); c.appendChild(bs); grid.appendChild(c);
       });
     }
-    var up = btn('📷 주보 사진 올리기 (여러 장 가능)', 'btn sm', function () { file.click(); });
+    var up = btn(UPL, 'btn sm', function () { file.click(); });
     file.addEventListener('change', function () {
       var fs = Array.prototype.slice.call(file.files).filter(function (f) { return /^image\//.test(f.type); });
       file.value = '';
@@ -2972,7 +2978,7 @@
       up.disabled = true; busy(true);
       var i = 0, bad = 0;
       (function next() {
-        if (i >= fs.length) { up.disabled = false; up.textContent = '📷 주보 사진 올리기 (여러 장 가능)'; busy(false); if (!bad) toast('사진 ' + fs.length + '장이 올라갔습니다.'); return; }
+        if (i >= fs.length) { up.disabled = false; up.textContent = UPL; busy(false); if (!bad) toast('사진 ' + fs.length + '장이 올라갔습니다.'); return; }
         up.textContent = '올리는 중… (' + (i + 1) + '/' + fs.length + ')';
         uploadImage(fs[i], 2000).then(function (u) { items.push(u); draw(); })
           .catch(function (e) { bad++; toast(fs[i].name + ': ' + e.message, 'err'); })
@@ -2980,7 +2986,7 @@
       })();
     });
     w.appendChild(grid); w.appendChild(up); w.appendChild(file);
-    w.appendChild(el('small', 'mf-h', '📐 권장 크기: A4 세로 1240×1754px (JPG·PNG). 여러 장을 한꺼번에 고르면 파일 이름순으로 1쪽, 2쪽… 순서로 올라갑니다. 큰 사진은 자동으로 줄어서 올라가며, 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.'));
+    w.appendChild(el('small', 'mf-h', o.hint || '📐 권장 크기: A4 세로 1240×1754px (JPG·PNG). 여러 장을 한꺼번에 고르면 파일 이름순으로 1쪽, 2쪽… 순서로 올라갑니다. 큰 사진은 자동으로 줄어서 올라가며, 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다.'));
     draw();
     return { node: w, label: label, get: function () { return items.join('\n'); } };
   }
@@ -3508,7 +3514,16 @@
     var telOk = /^[0-9+\-() ]{7,20}$/.test(tel);
     if (addr || telOk) {
       var info = el('section', 'ws-info');
-      if (addr) info.appendChild(el('p', '', '📍 ' + addr));
+      if (addr) {   // 주소를 누르면 홈 화면의 [오시는 길] 지도로 이동 (지도가 없으면 네이버 지도 검색)
+        var al = el('a', 'ws-addr', '📍 ' + addr + '  · 오시는 길 보기 ›'); al.href = '#mapSec';
+        al.addEventListener('click', function (e) {
+          e.preventDefault();
+          var m = mapSec;
+          if (m && !m.hidden) { var wait = WS.base ? 450 : 60; requestCloseWorship(); setTimeout(function () { m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, wait); }
+          else window.open('https://map.naver.com/p/search/' + encodeURIComponent(addr), '_blank', 'noopener');
+        });
+        var ap = el('p', ''); ap.appendChild(al); info.appendChild(ap);
+      }
       if (telOk) { var a = el('a', 'gv-tel', '☎ 문의 ' + tel); a.href = 'tel:' + tel.replace(/[^0-9+]/g, ''); info.appendChild(a); }
       wrap.appendChild(info);
     }
@@ -3571,6 +3586,238 @@
     });
   }
   if (location.hash === '#worship') openWorship(true);
+
+  /* ================= 교우소식 (게시판) ================= */
+  // 앱의 [누르면 열리는 것]을 '교우소식'으로 하면 열립니다. 글은 구글시트 '교우소식' 탭에 저장됩니다.
+  // 누구나 읽을 수 있고, 올리기·고치기·지우기는 관리자만 할 수 있습니다. 글에는 사진과 링크를 붙일 수 있습니다.
+  var NW = { root: null, posts: null, err: '', view: '', shown: 10, base: false, closing: false, key: null, adm: false, listY: 0 };
+  function nwImgs(p) { return String(p['이미지'] || '').split(/\s*\n\s*/).map(function (s) { return s.trim(); }).filter(Boolean); }
+  function nwLinks(p) {   // 한 줄에 "이름 | 주소"
+    return String(p['링크'] || '').split(/\s*\n\s*/).map(function (l) {
+      var m = l.split('|'), url = safeUrl((m.length > 1 ? m.slice(1).join('|') : m[0]).trim());
+      return url ? { n: (m.length > 1 ? m[0].trim() : '') || '링크 열기', u: url } : null;
+    }).filter(Boolean);
+  }
+  function nwFind(id) { var l = NW.posts || []; for (var i = 0; i < l.length; i++) if (l[i].ID === id) return l[i]; return null; }
+  function nwSort(l) {
+    return (l || []).slice().sort(function (a, b) {
+      return String(b['날짜']).localeCompare(String(a['날짜'])) || String(b['작성일'] || '').localeCompare(String(a['작성일'] || ''));
+    });
+  }
+  // 글 안의 인터넷 주소(https://…)를 눌러서 열 수 있게 바꿉니다. (글자는 textContent 로만 넣어 코드가 실행되지 않음)
+  function nwText(text) {
+    var box = el('div', 'nw-text');
+    String(text || '').split(/(https?:\/\/[^\s<>"']+)/g).forEach(function (part, i) {
+      if (i % 2 && safeUrl(part)) { var a = el('a', null, part); a.href = safeUrl(part); a.target = '_blank'; a.rel = 'noopener noreferrer'; box.appendChild(a); }
+      else box.appendChild(document.createTextNode(part));
+    });
+    return box;
+  }
+  function loadNews() {
+    if (!API) { NW.err = '교우소식은 관리 서버(Apps Script)를 연결해야 쓸 수 있습니다.'; return Promise.resolve(); }
+    return fetch(API + (API.indexOf('?') < 0 ? '?' : '&') + 'action=news', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) throw new Error(j.error || '오류');
+        if (!j.posts) throw new Error(ADMIN ? '서버가 아직 옛 버전입니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.' : '교우소식을 불러오지 못했습니다.');
+        NW.posts = nwSort(j.posts); NW.err = '';
+      })
+      .catch(function (e) { if (!NW.posts) NW.err = (e && e.message && !/fetch|network|Failed/i.test(e.message)) ? e.message : '교우소식을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'; });
+  }
+  function openNews(id, fromHash) {
+    if (!NW.root) {
+      var r = el('div', 'bd nw'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '교우소식');
+      var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
+      var back = btn('‹ 홈으로', 'bd-back', requestCloseNews);
+      var ttl = el('h2', 'bd-title', '👥 ' + appNameOf('news', '교우소식')), act = el('span', 'bd-btns'); act.id = 'nwAct'; ttl.id = 'nwTitle';
+      hin.appendChild(back); hin.appendChild(ttl); hin.appendChild(act); head.appendChild(hin);
+      var body = el('div', 'bd-body'); body.id = 'nwBody';
+      r.appendChild(head); r.appendChild(body);
+      document.body.appendChild(r); document.body.classList.add('bd-open');
+      NW.root = r; NW.shown = 10; NW.base = false; NW.closing = false;
+      try {
+        if (fromHash) history.replaceState({ nw: 1 }, '', '#news');
+        else { history.pushState({ nw: 1 }, '', '#news'); NW.base = true; }
+      } catch (e) { }
+      NW.key = function (e) { if (e.key === 'Escape' && !modalEl) requestCloseNews(); };
+      document.addEventListener('keydown', NW.key);
+      NW.view = ''; paintNews();
+      loadNews().then(function () { if (NW.root) { if (NW.view && !nwFind(NW.view)) NW.view = ''; paintNews(); } });
+    }
+  }
+  function closeNews() {
+    if (!NW.root) return;
+    document.removeEventListener('keydown', NW.key);
+    NW.root.remove(); NW.root = null; NW.view = ''; NW.closing = false; NW.base = false;
+    document.body.classList.remove('bd-open');
+    if (location.hash === '#news') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+  }
+  function requestCloseNews() {
+    var steps = (NW.view ? 1 : 0) + (NW.base ? 1 : 0);
+    if (steps > 0) { NW.closing = true; history.go(-steps); setTimeout(function () { if (NW.root && NW.closing) closeNews(); }, 400); }
+    else closeNews();
+  }
+  function nwShow(id) {
+    var body = $('nwBody'); if (body) NW.listY = body.scrollTop;
+    try { history.pushState({ nw: 2, id: id }, '', '#news'); } catch (e) { }
+    NW.view = id; paintNews(); if (body) body.scrollTop = 0;
+  }
+  function nwBack() { if (history.state && history.state.nw === 2) history.back(); else { NW.view = ''; paintNews(); } }
+  window.addEventListener('popstate', function () {
+    if (!NW.root) { if (location.hash === '#news') openNews(null, true); return; }
+    var s = history.state;
+    if (NW.closing || !s || !s.nw) { closeNews(); return; }
+    NW.view = s.nw === 2 ? (s.id || '') : '';
+    paintNews();
+    var b = $('nwBody'); if (b && !NW.view) b.scrollTop = NW.listY;
+  });
+
+  function paintNews() {
+    var r = NW.root; if (!r) return;
+    NW.adm = ADMIN;
+    var nm = appNameOf('news', '교우소식'); $('nwTitle').textContent = '👥 ' + nm; r.setAttribute('aria-label', nm);
+    var act = $('nwAct'); act.textContent = '';
+    if (ADMIN) act.appendChild(btn('＋ 글쓰기', 'btn sm', function () { openNewsForm(null); }));
+    var body = $('nwBody'), y = body.scrollTop; body.textContent = '';
+    var wrap = el('div', 'bd-wrap nw-body');
+    if (!NW.posts) {
+      if (NW.err) { wrap.appendChild(boardMsg(NW.err)); wrap.appendChild(btn('다시 불러오기', 'btn sm', function () { NW.err = ''; paintNews(); loadNews().then(function () { paintNews(); }); })); }
+      else wrap.appendChild(boardMsg('불러오는 중…'));
+      body.appendChild(wrap); return;
+    }
+    var p = NW.view ? nwFind(NW.view) : null;
+    if (NW.view && !p) { NW.view = ''; }
+    if (p) { wrap.appendChild(nwPost(p)); body.appendChild(wrap); body.scrollTop = y; return; }
+    if (!NW.posts.length) {
+      wrap.appendChild(boardMsg('아직 올라온 소식이 없습니다.', 'bd-empty'));
+      if (ADMIN) wrap.appendChild(boardMsg('위의 [＋ 글쓰기]를 눌러 첫 소식을 올려 보세요.'));
+      body.appendChild(wrap); return;
+    }
+    var list = el('div', 'nw-list');
+    NW.posts.slice(0, NW.shown).forEach(function (q) {
+      var card = el('button', 'nw-item'); card.type = 'button';
+      var im = nwImgs(q)[0];
+      var th = el('span', 'nw-th');
+      if (im) { var i2 = el('img'); i2.alt = ''; i2.loading = 'lazy'; i2.src = pthumb(im, 400); i2.onerror = function () { th.textContent = '👥'; i2.remove(); }; th.appendChild(i2); }
+      else th.textContent = '👥';
+      var tx = el('span', 'nw-tx');
+      tx.appendChild(el('span', 'nw-date', kDate(q['날짜'])));
+      tx.appendChild(el('strong', 'nw-title', q['제목'] || '교우소식'));
+      var sn = String(q['내용'] || '').replace(/\s+/g, ' ').trim();
+      if (sn) tx.appendChild(el('span', 'nw-sn', sn.length > 90 ? sn.slice(0, 90) + '…' : sn));
+      var tags = [];
+      if (nwImgs(q).length) tags.push('🖼 사진 ' + nwImgs(q).length);
+      if (nwLinks(q).length) tags.push('🔗 링크 ' + nwLinks(q).length);
+      if (tags.length) tx.appendChild(el('span', 'nw-tags', tags.join('  ')));
+      card.appendChild(th); card.appendChild(tx);
+      card.addEventListener('click', function () { nwShow(q.ID); });
+      list.appendChild(card);
+    });
+    wrap.appendChild(list);
+    if (NW.posts.length > NW.shown) wrap.appendChild(btn('이전 소식 더 보기 (' + (NW.posts.length - NW.shown) + ')', 'btn ghost nw-more', function () { NW.shown += 10; paintNews(true); }));
+    body.appendChild(wrap); body.scrollTop = y;
+  }
+
+  function nwPost(p) {
+    var art = el('article', 'bd-post nw-post');
+    art.appendChild(btn('‹ 목록으로', 'btn sm ghost nw-bk', nwBack));
+    art.appendChild(el('p', 'bd-pdate', kDate(p['날짜'])));
+    art.appendChild(el('h3', 'bd-ptitle', p['제목'] || '교우소식'));
+    if (ADMIN) {
+      var tl = el('div', 'bd-ptools');
+      tl.appendChild(btn('✏️ 수정', 'btn sm ghost', function () { openNewsForm(p); }));
+      tl.appendChild(btn('삭제', 'btn sm ghost danger-t', function () {
+        if (!confirm('이 글을 정말 삭제할까요? 되돌릴 수 없습니다.')) return;
+        call({ action: 'newsDelete', id: p.ID }).then(function (j) { NW.posts = nwSort(j.posts || []); toast('삭제했습니다.'); nwBack(); }).catch(function (e) { toast(e.message, 'err'); });
+      }));
+      art.appendChild(tl);
+    }
+    if (p['내용']) art.appendChild(nwText(p['내용']));
+    var imgs = nwImgs(p), title = p['제목'] || '교우소식';
+    if (imgs.length) {
+      var pics = el('div', 'bd-pics');
+      imgs.forEach(function (u, i) {
+        var fig = el('figure', 'bd-pic'), im = el('img'); im.alt = title + ' 사진 ' + (i + 1); im.loading = 'lazy'; im.src = pthumb(u, 1600);
+        im.addEventListener('click', function () { openViewer({ '이름': title + (imgs.length > 1 ? ' (' + (i + 1) + '/' + imgs.length + ')' : ''), '종류': 'image', '파일': u }); });
+        im.onerror = function () { fig.textContent = ''; fig.appendChild(boardMsg('사진을 불러올 수 없습니다.')); };
+        fig.appendChild(im); pics.appendChild(fig);
+      });
+      art.appendChild(pics); art.appendChild(el('p', 'bd-tip', '사진을 누르면 크게 볼 수 있습니다.'));
+    }
+    var ls = nwLinks(p);
+    if (ls.length) {
+      var lb = el('div', 'nw-links');
+      ls.forEach(function (l) { var a = el('a', 'btn ghost', '🔗 ' + l.n); a.href = l.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; lb.appendChild(a); });
+      art.appendChild(lb);
+    }
+    var list = NW.posts || [], at = list.indexOf(p), nav = el('div', 'bd-nav');
+    var newer = at > 0 ? list[at - 1] : null, older = at >= 0 && at < list.length - 1 ? list[at + 1] : null;
+    var ob = btn('‹ 이전 글', 'btn ghost', function () { nwShowSwap(older.ID); }); ob.disabled = !older;
+    var nb = btn('다음 글 ›', 'btn ghost', function () { nwShowSwap(newer.ID); }); nb.disabled = !newer;
+    nav.appendChild(ob); nav.appendChild(nb); art.appendChild(nav);
+    return art;
+  }
+  function nwShowSwap(id) {   // 이전/다음 글: 이동 기록을 쌓지 않고 바꿔 끼움
+    try { history.replaceState({ nw: 2, id: id }, '', '#news'); } catch (e) { }
+    NW.view = id; paintNews(); $('nwBody').scrollTop = 0;
+  }
+
+  /* ---- 교우소식 글쓰기 · 고치기 (관리자) ---- */
+  // 링크 목록: 이름과 주소를 적고, ✕로 뺍니다. (최대 5개)
+  function fLinks(label, text) {
+    var rows = String(text || '').split(/\s*\n\s*/).filter(Boolean).map(function (l) {
+      var m = l.split('|'); return m.length > 1 ? { n: m[0].trim(), u: m.slice(1).join('|').trim() } : { n: '', u: l.trim() };
+    });
+    var w = el('div', 'mf'); w.appendChild(el('span', 'mf-l', label));
+    var box = el('div'); w.appendChild(box);
+    function draw() {
+      box.textContent = '';
+      rows.forEach(function (x, i) {
+        var row = el('div', 'ws-row');
+        [['n', '버튼에 쓸 이름 (예: 신청하기)', 40], ['u', '주소 (https://…)', 300]].forEach(function (f) {
+          var inp = el('input'); inp.type = 'text'; inp.maxLength = f[2]; inp.value = x[f[0]] || ''; inp.placeholder = f[1]; inp.setAttribute('aria-label', f[1]);
+          inp.addEventListener('input', function () { x[f[0]] = inp.value; });
+          row.appendChild(inp);
+        });
+        var bs = el('span', 'ws-bs'); bs.appendChild(btn('✕ 빼기', 'adm-mini', function () { rows.splice(i, 1); draw(); })); row.appendChild(bs); box.appendChild(row);
+      });
+      if (rows.length < 5) box.appendChild(btn('＋ 링크 추가', 'btn sm ghost', function () { rows.push({ n: '', u: '' }); draw(); var l = box.querySelectorAll('.ws-row'); var f = l[l.length - 1]; if (f) f.querySelector('input').focus(); }));
+    }
+    draw();
+    w.appendChild(el('small', 'mf-h', '글 아래에 버튼으로 나옵니다. 이름을 비우면 "링크 열기"로 나옵니다. 글 안에 https:// 주소를 그대로 써도 눌러서 열 수 있습니다.'));
+    return {
+      node: w, label: label,
+      get: function () {
+        return rows.filter(function (x) { return x.u.trim(); }).map(function (x) {
+          var u = x.u.trim(); if (!/^https?:\/\//i.test(u) && /^[^\s\/:]+\.[^\s\/]+/.test(u)) u = 'https://' + u;
+          return (x.n.trim().replace(/[|\n]/g, ' ') + ' | ' + u);
+        }).join('\n');
+      }
+    };
+  }
+  function openNewsForm(p) {
+    var isNew = !p; p = p || {};
+    formModal(isNew ? '교우소식 글쓰기' : '교우소식 수정', [
+      { k: '날짜', f: fDate('날짜', p['날짜'] || fmtDate(today()), { req: true }) },
+      { k: '제목', f: fText('제목', p['제목'], { req: true, max: 100, ph: '예) 새가족 환영회 안내' }) },
+      { k: '내용', f: fArea('글', p['내용'], { rows: 8, max: 5000, ph: '소식을 적어 주세요. 줄을 바꾸면 그대로 나뉘어 보입니다.' }) },
+      { k: '이미지', f: fImages('사진 (선택)', nwImgs(p), 10, { upLabel: '📷 사진 올리기 (여러 장 가능)', unit: '', hint: '📐 가로로 넓은 사진도, 포스터도 괜찮습니다. 큰 사진은 자동으로 줄어서 올라가며, 구글 드라이브의 "한빛포털_이미지" 폴더에 저장됩니다. ◀ ▶ 로 순서를 바꿀 수 있습니다.' }) },
+      { k: '링크', f: fLinks('링크 (선택)', p['링크']) }
+    ], {
+      submitLabel: isNew ? '올리기' : '저장', successMsg: isNew ? '소식을 올렸습니다.' : '저장했습니다.',
+      onSave: function (v) {
+        if (p.ID) v.ID = p.ID;
+        return call({ action: 'newsSave', item: v }).then(function (j) {
+          if (!j.posts) throw new Error('서버가 아직 옛 버전입니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.');
+          NW.posts = nwSort(j.posts); NW.err = '';
+        });
+      },
+      onDelete: p.ID ? function () { return call({ action: 'newsDelete', id: p.ID }).then(function (j) { NW.posts = nwSort(j.posts || []); NW.view = ''; }); } : null,
+      onDone: function () { if (!NW.root) openNews(); else paintNews(true); },
+      after: function () { if (NW.root) paintNews(true); }
+    });
+  }
+  if (location.hash === '#news') openNews(null, true);
   // 고정 영역도 스크롤하면 부드럽게 나타나게
   reveal($('bannerSec'), 'sec:banner', 0);
   reveal($('mottoSec'), 'sec:motto', 0);

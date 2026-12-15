@@ -1626,3 +1626,22 @@ body:not(.is-admin) .banner-sec:not([hidden]){margin-top:calc(-1 * var(--topH))}
 .ws-row .ws-bs{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
 @media (max-width:480px){.ws-row{grid-template-columns:1fr}}
 @media (max-width:480px){.ws-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ws-card{padding:16px 10px}.ws-n{font-size:15px}.ws-t{font-size:17px}}
+/* ===== 교우소식 ===== */
+.nw-body{max-width:760px}
+.nw-list{display:flex;flex-direction:column;gap:10px}
+.nw-item{display:flex;gap:14px;align-items:stretch;width:100%;padding:12px;text-align:left;border:1px solid var(--line2,var(--line));border-radius:var(--r,14px);background:var(--card);color:inherit;font:inherit;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.nw-item:hover{box-shadow:var(--shadow-up);transform:translateY(-2px)}
+.nw-th{flex:0 0 96px;height:96px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-sm,10px);background:var(--subtle);font-size:30px;overflow:hidden}
+.nw-th img{width:100%;height:100%;object-fit:cover;display:block}
+.nw-tx{display:flex;flex-direction:column;gap:4px;min-width:0;justify-content:center}
+.nw-date{color:var(--muted);font-size:13px}
+.nw-title{font-size:17px;line-height:1.35;word-break:keep-all}
+.nw-sn{color:var(--ink2);font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nw-tags{color:var(--muted);font-size:12.5px}
+.nw-more{display:block;margin:18px auto 0}
+.nw-bk{margin-bottom:10px}
+.nw-text{margin:12px 0;font-size:16px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+.nw-text a{color:var(--primary);text-decoration:underline;word-break:break-all}
+.nw-links{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.ws-addr{color:var(--primary);font-weight:600;text-decoration:underline}
+@media (max-width:480px){.nw-th{flex-basis:76px;height:76px}.nw-title{font-size:16px}}
