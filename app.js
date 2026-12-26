@@ -303,6 +303,8 @@
   function publicView(d) {
     var c = JSON.parse(JSON.stringify(d || {})), vis = function (x) { return show(x['표시']); };
     c.banners = (c.banners || []).filter(vis); c.dday = []; c.calendar = [];   // 일정은 로그인해야 보임
+    var drop = {}; (c.gated || []).forEach(function (k) { ({ give: ['헌금안내'], worship: ['예배안내'], about: ['교회소개'] }[k] || []).forEach(function (s) { drop[s] = 1; }); });
+    c.settings = (c.settings || []).filter(function (r) { return !drop[r['항목']]; });
     c.apps = (c.apps || []).filter(vis).filter(function (a) { return (a['공개범위'] || '').trim() !== 'member-hidden'; }).map(function (a) {
       if ((a['공개범위'] || '').trim() === 'member') { a['링크'] = ''; a['파일'] = ''; a['파일명'] = ''; a.locked = '1'; }
       return a;
@@ -314,6 +316,31 @@
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json(); }, function () { throw new Error('인터넷 연결을 확인해 주세요.'); })
       .then(function (j) { if (!j.ok) { var e = new Error(j.error || '처리하지 못했습니다.'); e.expired = j.code === 'expired'; throw e; } return j; });
+  }
+  /* ===== 교인 전용 내장 페이지 (주보·설교·교우소식·예배 안내·온라인 헌금·교회 소개) ===== */
+  // 서버가 알려 주는 DATA.gated 목록에 든 종류는 로그인한 교인·관리자만 열 수 있습니다.
+  function gatedKind(kind) { return !ADMIN && !MEMBER.token && !!(DATA && DATA.gated && DATA.gated.indexOf(kind) >= 0); }
+  function gateCloser(kind) { return { board: closeBoard, sermon: closeSermons, give: closeGive, worship: closeWorship, news: closeNews, about: closeAbout }[kind]; }
+  function memberWall(kind) { var f = gateCloser(kind); if (f) f(); openMemberLogin('교인 전용 페이지입니다. 로그인해 주세요.'); }
+  function enforceGates() {   // 화면에 열려 있는 교인 전용 페이지를, 로그아웃·데이터 갱신 때 닫음
+    if (ADMIN || MEMBER.token || !DATA || !DATA.gated) return;
+    var roots = { board: BD.root, sermon: SM.root, give: GV.root, worship: WS.root, news: NW.root, about: AB.root }, hit = '';
+    DATA.gated.forEach(function (k) { if (roots[k]) { gateCloser(k)(); hit = k; } });
+    if (hit) openMemberLogin('교인 전용 페이지입니다. 로그인해 주세요.');
+  }
+  // 게시판 글 받기: 교인·관리자는 증명(로그인 정보)을 붙여 요청, 비회원은 공개된 페이지만 받을 수 있음
+  function pageGet(action, kind) {
+    var plain = function () {
+      return fetch(API + (API.indexOf('?') < 0 ? '?' : '&') + 'action=' + action, { cache: 'no-store' }).then(function (r) { return r.json(); })
+        .then(function (j) { if (!j.ok) { var e = new Error(j.error || '오류'); e.wall = j.code === 'member'; throw e; } return j; });
+    };
+    var p = ADMIN ? call({ action: 'memberPage', page: action }).catch(function (e) { if (/알 수 없는/.test(e.message)) return plain(); throw e; })
+      : MEMBER.token ? mcall({ action: 'memberPage', page: action, token: MEMBER.token }) : plain();
+    return p.catch(function (e) {
+      if (e.expired) { memberClear(); e.wall = true; }
+      if (e.wall) setTimeout(function () { memberWall(kind); }, 0);
+      throw e;
+    });
   }
   function saveMember() { try { localStorage.setItem('memberToken', MEMBER.token); localStorage.setItem('memberName', MEMBER.name); } catch (e) { } }
   function memberClear() { MEMBER.token = ''; MEMBER.name = ''; try { localStorage.removeItem('memberToken'); localStorage.removeItem('memberName'); localStorage.removeItem('portalCache2'); } catch (e) { } }
@@ -364,6 +391,7 @@
   function S() { return settingsMap(DATA && DATA.settings); }
 
   function render() {
+    enforceGates();
     var s = S();
     applyFx(FXPREVIEW ? Object.assign({}, s, FXPREVIEW) : s);
     applyTexts(s);
@@ -1980,7 +2008,7 @@
   function openMemberRegister() {
     var nm = fText('이름', '', { req: true, max: 20 });
     var ph = setAttrs(fText('휴대폰 번호', '', { req: true, ph: '010-1234-5678', max: 13 }), { inputmode: 'tel', autocomplete: 'tel' });
-    var pw = setAttrs(fText('비밀번호 (6자 이상)', '', { req: true, type: 'password', max: 40 }), { autocomplete: 'new-password' });
+    var pw = setAttrs(fText('비밀번호 (8자 이상)', '', { req: true, type: 'password', max: 40 }), { autocomplete: 'new-password' });
     var pw2 = setAttrs(fText('비밀번호 확인', '', { req: true, type: 'password', max: 40 }), { autocomplete: 'new-password' });
     var memo = fText('교인 확인용 메모 (선택)', '', { max: 80, ph: '예) 송파교구, 김철수 집사 소개', hint: '교회에서 교인인지 확인할 때 참고합니다.' });
     var agree = fCheck('개인정보 수집·이용에 동의합니다 (필수)', false);
@@ -1993,7 +2021,7 @@
       submitLabel: '가입 신청', busyLabel: '신청 중…', successMsg: '',
       validate: function (v) {
         if (!phoneOk(v.phone)) return '휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)';
-        if (v.password.length < 6) return '비밀번호는 6자 이상으로 정해 주세요.';
+        if (v.password.length < 8) return '비밀번호는 8자 이상으로 정해 주세요.';
         if (v.password !== v.password2) return '비밀번호 확인이 일치하지 않습니다.';
         if (v.agree !== 'Y') return '개인정보 수집·이용에 동의해 주세요.';
       },
@@ -2009,11 +2037,11 @@
 
   function openMemberPassword() {
     var o1 = setAttrs(fText('현재 비밀번호', '', { req: true, type: 'password', max: 40 }), { autocomplete: 'current-password' });
-    var n1 = setAttrs(fText('새 비밀번호 (6자 이상)', '', { req: true, type: 'password', max: 40 }), { autocomplete: 'new-password' });
+    var n1 = setAttrs(fText('새 비밀번호 (8자 이상)', '', { req: true, type: 'password', max: 40 }), { autocomplete: 'new-password' });
     var n2 = setAttrs(fText('새 비밀번호 확인', '', { req: true, type: 'password', max: 40 }), { autocomplete: 'new-password' });
     formModal('비밀번호 변경', [{ k: 'old', f: o1 }, { k: 'new', f: n1 }, { k: 'new2', f: n2 }], {
       submitLabel: '변경', busyLabel: '변경 중…', successMsg: '비밀번호가 변경되었습니다.',
-      validate: function (v) { if (v.new.length < 6) return '새 비밀번호는 6자 이상으로 정해 주세요.'; if (v.new !== v.new2) return '새 비밀번호 확인이 일치하지 않습니다.'; },
+      validate: function (v) { if (v.new.length < 8) return '새 비밀번호는 8자 이상으로 정해 주세요.'; if (v.new !== v.new2) return '새 비밀번호 확인이 일치하지 않습니다.'; },
       onSave: function (v) { return mcall({ action: 'memberPassword', token: MEMBER.token, old: v.old, new: v.new }).then(function (j) { MEMBER.token = j.token; saveMember(); return j; }); }
     });
   }
@@ -2686,8 +2714,7 @@
   function loadPosts() {
     if (!API) { BD.err = '주보 게시판은 관리 서버(Apps Script)를 연결해야 쓸 수 있습니다.'; return Promise.resolve(); }
     BD.loading = true;
-    return fetch(API + (API.indexOf('?') < 0 ? '?' : '&') + 'action=bulletin', { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
+    return pageGet('bulletin', 'board')
       .then(function (j) {
         if (!j.ok) throw new Error(j.error || '오류');
         if (!j.posts) throw new Error(ADMIN ? '서버가 아직 옛 버전입니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.' : '주보를 불러오지 못했습니다.');
@@ -2698,6 +2725,7 @@
   }
 
   function openBoard(id, fromHash) {
+    if (!BD.root && gatedKind('board')) { memberWall('board'); return; }
     if (!BD.root) {
       var r = el('div', 'bd'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '주보 게시판');
       var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
@@ -3073,8 +3101,7 @@
 
   function loadSermons() {
     if (!API) { SM.err = '설교 영상은 관리 서버(Apps Script)를 연결해야 쓸 수 있습니다.'; return Promise.resolve(); }
-    return fetch(API + (API.indexOf('?') < 0 ? '?' : '&') + 'action=sermons', { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
+    return pageGet('sermons', 'sermon')
       .then(function (j) {
         if (!j.ok) throw new Error(j.error || '오류');
         if (!j.items) throw new Error(ADMIN ? '서버가 아직 옛 버전입니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.' : '설교 영상을 불러오지 못했습니다.');
@@ -3085,6 +3112,7 @@
 
   function openSermons(fromHash) {
     if (SM.root) return;
+    if (gatedKind('sermon')) { memberWall('sermon'); return; }
     var r = el('div', 'bd sm'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '설교 영상');
     var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
     var back = btn('‹ 홈으로', 'bd-back', requestCloseSermons);
@@ -3318,6 +3346,7 @@
 
   function openGive(fromHash) {
     if (GV.root) return;
+    if (gatedKind('give')) { memberWall('give'); return; }
     var r = el('div', 'bd gv'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '온라인 헌금');
     var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
     var back = btn('‹ 홈으로', 'bd-back', requestCloseGive);
@@ -3461,6 +3490,7 @@
   }
   function openWorship(fromHash) {
     if (WS.root) return;
+    if (gatedKind('worship')) { memberWall('worship'); return; }
     var r = el('div', 'bd ws'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '예배 안내');
     var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
     var back = btn('‹ 홈으로', 'bd-back', requestCloseWorship);
@@ -3620,8 +3650,7 @@
   }
   function loadNews() {
     if (!API) { NW.err = '교우소식은 관리 서버(Apps Script)를 연결해야 쓸 수 있습니다.'; return Promise.resolve(); }
-    return fetch(API + (API.indexOf('?') < 0 ? '?' : '&') + 'action=news', { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
+    return pageGet('news', 'news')
       .then(function (j) {
         if (!j.ok) throw new Error(j.error || '오류');
         if (!j.posts) throw new Error(ADMIN ? '서버가 아직 옛 버전입니다. 새 Code.gs를 [배포 관리 → 새 버전]으로 배포해 주세요.' : '교우소식을 불러오지 못했습니다.');
@@ -3630,6 +3659,7 @@
       .catch(function (e) { if (!NW.posts) NW.err = (e && e.message && !/fetch|network|Failed/i.test(e.message)) ? e.message : '교우소식을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'; });
   }
   function openNews(id, fromHash) {
+    if (!NW.root && gatedKind('news')) { memberWall('news'); return; }
     if (!NW.root) {
       var r = el('div', 'bd nw'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '교우소식');
       var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
@@ -3847,6 +3877,7 @@
   }
   function openAbout(fromHash) {
     if (AB.root) return;
+    if (gatedKind('about')) { memberWall('about'); return; }
     var r = el('div', 'bd ab'); r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '교회 소개');
     var head = el('div', 'bd-head'), hin = el('div', 'bd-hin');
     var back = btn('‹ 홈으로', 'bd-back', requestCloseAbout);
