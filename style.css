@@ -1657,3 +1657,19 @@ body:not(.is-admin) .banner-sec:not([hidden]){margin-top:calc(-1 * var(--topH))}
 .ab-pic img{display:block;width:100%;height:auto;border-radius:var(--r-sm,10px);cursor:zoom-in}
 .ab-tab:first-child{margin-left:auto}
 .ab-tab:last-child{margin-right:auto}
+
+/* ===== 주보 글 서식 편집기 ===== */
+.rt-bar{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-bottom:0;border-radius:var(--r-sm) var(--r-sm) 0 0;background:var(--card2,var(--card))}
+.rt-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rt-b{min-width:36px;height:34px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.rt-b:hover{border-color:var(--primary)}
+.rt-bold{font-weight:900}.rt-it{font-style:italic}.rt-ul{text-decoration:underline}.rt-st{text-decoration:line-through}
+.rt-sel{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;padding:0 6px;max-width:150px}
+.rt-col{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;cursor:pointer}
+.rt-col input{width:26px;height:24px;padding:0;border:0;background:none;cursor:pointer}
+.rt-ed{min-height:200px;max-height:50vh;overflow:auto;padding:12px 14px;border:1px solid var(--line);border-radius:0 0 var(--r-sm) var(--r-sm);background:var(--card);color:var(--ink);line-height:1.7;font-size:16px;outline:none;word-break:break-word}
+.rt-ed:focus{border-color:var(--primary)}
+.rt-ed a,.rt a{color:var(--primary);text-decoration:underline}
+.rt-ed ul,.rt-ed ol,.rt ul,.rt ol{margin:4px 0;padding-left:1.5em}
+.bd-text.rt{white-space:normal}
+.rt div{min-height:1em}

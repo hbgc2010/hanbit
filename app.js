@@ -2830,7 +2830,7 @@
       var tx = el('span', 'bd-ctx');
       tx.appendChild(el('small', 'bd-cdate', kDate(p['날짜'])));
       tx.appendChild(el('strong', null, p['제목'] || '주보'));
-      if (p['내용']) tx.appendChild(el('span', 'bd-cex', p['내용'].replace(/\s+/g, ' ')));
+      if (p['내용']) tx.appendChild(el('span', 'bd-cex', rtPlain(p['내용'])));
       c.appendChild(tx);
       c.addEventListener('click', function () { showPost(p.ID); });
       grid.appendChild(c);
@@ -2911,7 +2911,7 @@
       }));
     }
     if (tl.childNodes.length) info.appendChild(tl);
-    if (main['내용']) info.appendChild(el('div', 'bd-text', main['내용']));
+    if (main['내용']) info.appendChild(rtBody('bd-text', main['내용']));
     sec.appendChild(info); box.appendChild(sec);
     var rest = posts.filter(function (p) { return p.ID !== main.ID; });
     if (rest.length) {
@@ -2950,7 +2950,7 @@
       }));
       art.appendChild(tl);
     }
-    if (p['내용']) art.appendChild(el('div', 'bd-text', p['내용']));
+    if (p['내용']) art.appendChild(rtBody('bd-text', p['내용']));
     var imgs = bdImages(p), title = p['제목'] || '주보';
     if (p['파일']) {
       var pb = btn('📄 PDF로 보기', 'btn ghost bd-pdf', function () { openViewer({ '이름': title, '종류': 'pdf', '파일': p['파일'] }); });
@@ -3041,12 +3041,165 @@
     refresh();
     return { node: w, label: label, get: function () { return url; } };
   }
+  /* ---- 서식 있는 글 (주보 글: 글꼴·크기·색·굵게 등) ----
+   * 글은 '<!--rt-->' 로 시작하는 HTML 로 저장됩니다. 보여 줄 때마다 허용된 태그·꾸밈만 남기고 다시 만들기 때문에
+   * 어떤 내용이 들어 있어도 화면에서 코드가 실행되지 않습니다. (표시 이전에 쓴 보통 글은 그대로 보입니다) */
+  var RT_MARK = '<!--rt-->';
+  var RT_TAGS = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', S: 's', STRIKE: 's', DEL: 's', SUB: 'sub', SUP: 'sup', SPAN: 'span', FONT: 'span', DIV: 'div', P: 'div', H1: 'div', H2: 'div', H3: 'div', BR: 'br', UL: 'ul', OL: 'ol', LI: 'li', A: 'a' };
+  var RT_DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1, MATH: 1, TEXTAREA: 1, SELECT: 1, BUTTON: 1, INPUT: 1, HEAD: 1, TITLE: 1, FORM: 1, LINK: 1, META: 1 };
+  function rtIsRich(s) { return String(s || '').indexOf(RT_MARK) === 0; }
+  function rtFam(name) {   // 글꼴 이름 → 허용된 글꼴 묶음(FONT_LIST). 목록에 없는 글꼴은 버림
+    var f = String(name || '').split(',')[0].replace(/["']/g, '').trim().toLowerCase();
+    for (var i = 0; i < FONT_LIST.length; i++) if (FONT_LIST[i][2].split(',')[0].replace(/["']/g, '').trim().toLowerCase() === f) return FONT_LIST[i][2];
+    return '';
+  }
+  function rtColor(v) {
+    v = String(v || '').trim().toLowerCase();
+    return (/^#[0-9a-f]{3,8}$/.test(v) || /^rgba?\(\s*[\d.]+%?(\s*,\s*[\d.]+%?){2,3}\s*\)$/.test(v)) ? v : '';
+  }
+  function rtStyle(s) {
+    var out = [];
+    String(s || '').split(';').forEach(function (d) {
+      var i = d.indexOf(':'); if (i < 0) return;
+      var k = d.slice(0, i).trim().toLowerCase(), v = d.slice(i + 1).trim().toLowerCase(), m;
+      if (!v || /url\(|expression|javascript|[<>\\]/.test(v)) return;
+      if (k === 'color' || k === 'background-color') { var c = rtColor(v); if (c) out.push(k + ':' + c); }
+      else if (k === 'font-size') { m = v.match(/^(\d+(?:\.\d+)?)px$/); if (m && +m[1] >= 8 && +m[1] <= 96) out.push('font-size:' + m[1] + 'px'); }
+      else if (k === 'font-family') { var f = rtFam(v); if (f) out.push('font-family:' + f); }
+      else if (k === 'font-weight') { if (/^(normal|bold|[1-9]00)$/.test(v)) out.push('font-weight:' + v); }
+      else if (k === 'font-style') { if (/^(normal|italic)$/.test(v)) out.push('font-style:' + v); }
+      else if (k === 'text-decoration' || k === 'text-decoration-line') {
+        var u = /underline/.test(v), l = /line-through/.test(v);
+        if (u || l) out.push('text-decoration:' + (u ? 'underline' : '') + (u && l ? ' ' : '') + (l ? 'line-through' : ''));
+      } else if (k === 'text-align') { if (/^(left|center|right|justify)$/.test(v)) out.push('text-align:' + v); else if (v === 'start') out.push('text-align:left'); else if (v === 'end') out.push('text-align:right'); }
+      else if (k === 'line-height') { if (/^[1-3](\.\d+)?$/.test(v)) out.push('line-height:' + v); }
+    });
+    return out.join(';');
+  }
+  function rtWalk(src, dst) {
+    Array.prototype.forEach.call(src.childNodes, function (n) {
+      if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.nodeValue)); return; }
+      if (n.nodeType !== 1) return;
+      var tag = n.tagName; if (RT_DROP[tag]) return;
+      var t = RT_TAGS[tag];
+      if (!t) { rtWalk(n, dst); return; }
+      var e = document.createElement(t);
+      if (t === 'br') { dst.appendChild(e); return; }
+      var st = rtStyle(n.getAttribute('style'));
+      if (tag === 'FONT') {
+        var fc = rtColor(n.getAttribute('color')), ff = rtFam(n.getAttribute('face'));
+        st = (st ? st + ';' : '') + (fc ? 'color:' + fc + ';' : '') + (ff ? 'font-family:' + ff : '');
+        st = st.replace(/;$/, '');
+      }
+      if (tag === 'H1' || tag === 'H2' || tag === 'H3') st = (st ? st + ';' : '') + 'font-weight:bold';
+      if (st) e.setAttribute('style', st);
+      if (t === 'a') {
+        var h = safeUrl(n.getAttribute('href'));
+        if (!h) { rtWalk(n, dst); return; }
+        e.href = h; e.target = '_blank'; e.rel = 'noopener noreferrer';
+      } else if (t === 'span' && !st) { rtWalk(n, dst); return; }
+      rtWalk(n, e); dst.appendChild(e);
+    });
+  }
+  function rtClean(html) {   // 깨끗하게 다시 만든 상자(div)를 돌려줌
+    var doc = new DOMParser().parseFromString('<body>' + String(html || '').replace(RT_MARK, '') + '</body>', 'text/html');
+    var box = document.createElement('div'); rtWalk(doc.body, box); return box;
+  }
+  function rtPlain(s) {   // 목록 미리보기용 보통 글
+    if (!rtIsRich(s)) return String(s || '').replace(/\s+/g, ' ');
+    var b = rtClean(s);
+    Array.prototype.forEach.call(b.querySelectorAll('div,li'), function (x) { x.appendChild(document.createTextNode(' ')); });
+    Array.prototype.forEach.call(b.querySelectorAll('br'), function (x) { x.parentNode.replaceChild(document.createTextNode(' '), x); });
+    return b.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function rtBody(cls, s) {
+    if (!rtIsRich(s)) return el('div', cls, s);
+    var d = el('div', cls + ' rt'), c = rtClean(s);
+    while (c.firstChild) d.appendChild(c.firstChild);
+    return d;
+  }
+  // 글 쓰는 칸: 위쪽 단추로 글꼴·크기·색·굵게·정렬·목록·링크를 꾸밉니다.
+  function fRich(label, val) {
+    var w = el('div', 'mf'); w.appendChild(el('span', 'mf-l', label));
+    var bar = el('div', 'rt-bar'), ed = el('div', 'rt-ed'), saved = null;
+    ed.contentEditable = 'true'; ed.setAttribute('role', 'textbox'); ed.setAttribute('aria-multiline', 'true'); ed.setAttribute('aria-label', label);
+    if (rtIsRich(val)) { var c0 = rtClean(val); while (c0.firstChild) ed.appendChild(c0.firstChild); }
+    else if (val) String(val).split('\n').forEach(function (ln) { var d = el('div'); if (ln) d.appendChild(document.createTextNode(ln)); else d.appendChild(el('br')); ed.appendChild(d); });
+    function onSel() {
+      if (!ed.isConnected) { document.removeEventListener('selectionchange', onSel); return; }
+      var s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange();
+    }
+    document.addEventListener('selectionchange', onSel);
+    function run(fn) {
+      ed.focus();
+      if (saved) { var s = getSelection(); s.removeAllRanges(); s.addRange(saved); }
+      try { document.execCommand('styleWithCSS', false, true); } catch (e) { }
+      fn(); onSel();
+    }
+    function ex(cmd, v) { return function () { document.execCommand(cmd, false, v == null ? null : v); }; }
+    function tb(text, title, fn, cls) {
+      var b = btn(text, 'rt-b' + (cls ? ' ' + cls : ''), function () { run(fn); });
+      b.title = title; b.setAttribute('aria-label', title);
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // 글자 선택이 풀리지 않게
+      return b;
+    }
+    function sel(title, opts, fn) {
+      var s = el('select', 'rt-sel'); s.setAttribute('aria-label', title); s.title = title;
+      opts.forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; s.appendChild(op); });
+      s.addEventListener('change', function () { var v = s.value; s.selectedIndex = 0; if (v) run(function () { fn(v); }); });
+      return s;
+    }
+    function color(title, text, cmd) {
+      var l = el('label', 'rt-col'), i = el('input'); i.type = 'color'; i.value = cmd === 'foreColor' ? '#000000' : '#ffff00'; i.title = title;
+      l.appendChild(el('span', null, text)); l.appendChild(i);
+      i.addEventListener('change', function () { run(ex(cmd === 'hiliteColor' ? 'hiliteColor' : cmd, i.value)); });
+      return l;
+    }
+    function setSize(px) {
+      document.execCommand('fontSize', false, '7');
+      Array.prototype.forEach.call(ed.querySelectorAll('font[size="7"], [style*="xxx-large"]'), function (n) {
+        if (n.tagName === 'FONT') { var s = el('span'); while (n.firstChild) s.appendChild(n.firstChild); s.style.fontSize = px + 'px'; n.parentNode.replaceChild(s, n); }
+        else n.style.fontSize = px + 'px';
+      });
+    }
+    var r1 = el('div', 'rt-row'), r2 = el('div', 'rt-row');
+    r1.appendChild(sel('글꼴', [['', '글꼴']].concat(FONT_LIST.map(function (f) { return [f[2].split(',')[0].replace(/["']/g, ''), f[1].replace(' (무료 글꼴)', '')]; })), function (v) { document.execCommand('fontName', false, v); }));
+    r1.appendChild(sel('글자 크기', [['', '크기']].concat([12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48].map(function (n) { return [String(n), n + 'px']; })), function (v) { setSize(+v); }));
+    r1.appendChild(tb('B', '굵게', ex('bold'), 'rt-bold')); r1.appendChild(tb('I', '기울임', ex('italic'), 'rt-it')); r1.appendChild(tb('U', '밑줄', ex('underline'), 'rt-ul')); r1.appendChild(tb('S', '취소선', ex('strikeThrough'), 'rt-st'));
+    r1.appendChild(tb('x²', '위 첨자', ex('superscript'))); r1.appendChild(tb('x₂', '아래 첨자', ex('subscript')));
+    r1.appendChild(color('글자 색', '글자색', 'foreColor')); r1.appendChild(color('형광펜(배경) 색', '형광펜', 'hiliteColor'));
+    r1.appendChild(tb('형광펜 지우기', '형광펜 지우기', ex('hiliteColor', 'transparent')));
+    r2.appendChild(tb('⬅', '왼쪽 정렬', ex('justifyLeft'))); r2.appendChild(tb('↔', '가운데 정렬', ex('justifyCenter'))); r2.appendChild(tb('➡', '오른쪽 정렬', ex('justifyRight'))); r2.appendChild(tb('☰', '양쪽 정렬', ex('justifyFull')));
+    r2.appendChild(tb('• 목록', '글머리 목록', ex('insertUnorderedList'))); r2.appendChild(tb('1. 목록', '번호 목록', ex('insertOrderedList')));
+    r2.appendChild(tb('🔗 링크', '링크 넣기', function () {
+      var u = prompt('연결할 주소를 넣어 주세요 (https:// 로 시작)', 'https://');
+      if (!u) return; u = safeUrl(u.trim()); if (!u) { toast('올바른 주소가 아닙니다.', 'err'); return; }
+      document.execCommand('createLink', false, u);
+    }));
+    r2.appendChild(tb('링크 풀기', '링크 풀기', ex('unlink')));
+    r2.appendChild(tb('서식 지우기', '선택한 글의 꾸밈을 모두 지우기', function () { document.execCommand('removeFormat'); document.execCommand('unlink'); }));
+    r2.appendChild(tb('↶', '되돌리기', ex('undo'))); r2.appendChild(tb('↷', '다시 하기', ex('redo')));
+    bar.appendChild(r1); bar.appendChild(r2);
+    ed.addEventListener('paste', function (e) {   // 붙여 넣은 글도 허용된 꾸밈만 남김
+      var cd = e.clipboardData; if (!cd) return;
+      e.preventDefault();
+      var h = cd.getData('text/html');
+      if (h) document.execCommand('insertHTML', false, rtClean(h).innerHTML); else document.execCommand('insertText', false, cd.getData('text/plain'));
+    });
+    w.appendChild(bar); w.appendChild(ed);
+    w.appendChild(el('small', 'mf-h', '꾸밀 글자를 드래그해 고른 뒤 위의 단추를 누르세요. 글자색을 진하게(검정 계열) 정하면 야간 모드에서 잘 안 보일 수 있으니, 색을 따로 정하지 않은 글이 가장 무난합니다.'));
+    return { node: w, label: label, get: function () {
+      var c = rtClean(ed.innerHTML);
+      if (!c.textContent.replace(/\u00a0/g, ' ').trim()) return '';
+      return RT_MARK + c.innerHTML.replace(/(<div><br><\/div>)+$/, '');
+    } };
+  }
   function openBulletinForm(p) {
     var isNew = !p; p = p || {};
     formModal(isNew ? '주보 올리기' : '주보 수정', [
       { k: '날짜', f: fDate('주보 날짜 (주일 날짜)', p['날짜'] || fmtDate(nextSunday()), { req: true }) },
       { k: '제목', f: fText('제목', p['제목'], { max: 100, ph: '비워 두면 "12월 14일 주보"처럼 자동으로 들어갑니다' }) },
-      { k: '내용', f: fArea('간단한 글 (선택)', p['내용'], { rows: 5, max: 5000, ph: '예) 이번 주 광고, 기도 제목, 말씀 요약 등' }) },
+      { k: '내용', f: fRich('간단한 글 (선택)', p['내용']) },
       { k: '이미지', f: fImages('주보 사진', bdImages(p), 12) },
       { k: '파일', f: fPdf('주보 PDF (선택)', p['파일']) }
     ], {
