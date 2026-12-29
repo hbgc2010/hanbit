@@ -1,170 +1,94 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="day">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>한빛은혜교회</title>
-<meta name="description" content="한빛은혜교회 앱 모음 · 교회 소식">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>세겹줄</title>
+<link rel="icon" href="app-icon-192.png?v=3">
+<link rel="manifest" href="manifest.json?v=3">
+<link rel="apple-touch-icon" href="app-icon-apple.png?v=3">
 <meta name="theme-color" content="#ffffff">
-<!-- 홈 화면에 설치(앱처럼 사용) -->
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon-48.png">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="한빛은혜교회">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script>
-/* 깜빡임 방지: 화면이 그려지기 전에 주간/야간 모드를 먼저 정합니다 */
-(function(){try{var m=localStorage.getItem('theme')||'auto',d=false;
-if(m==='dark')d=true;else if(m==='auto'){var q=matchMedia('(prefers-color-scheme: dark)');
-var l=matchMedia('(prefers-color-scheme: light)');var h=new Date().getHours();
-d=q.matches?true:(l.matches?false:(h>=18||h<6));}
-document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();
-</script>
-<link rel="stylesheet" href="fonts.css?v=20261226a">
-<link rel="stylesheet" href="style.css?v=20261226a">
+<meta name="apple-mobile-web-app-title" content="세겹줄">
+<link rel="stylesheet" href="fonts.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-<a class="skip" href="#main">본문 바로가기</a>
-
-<!-- 머리글: 로고 왼쪽 · 메뉴 가운데 · 도구 오른쪽 (모바일에서는 아래 탭바가 메뉴 역할) -->
-<header class="top">
-  <div class="wrap top-in">
-    <a class="brand" href="./" aria-label="한빛은혜교회 처음으로">
-      <img id="logo" class="logo" alt="한빛은혜교회 로고" src="assets/logo.webp">
-      <span class="brand-text"><strong id="churchName">한빛은혜교회</strong><small id="tagline"></small></span>
-    </a>
-    <nav class="gnb" aria-label="주메뉴">
-      <div class="gnb-in">
-        <a href="#bannerSec">소식</a>
-        <a href="#appsSec">교회 앱</a>
-        <a href="#ddaySec">교회 일정</a>
-      </div>
-    </nav>
-    <div class="top-r">
-      <span class="top-l">
-        <button type="button" class="btn sm ghost" id="installBtn" hidden>📲 앱 설치</button>
-        <span id="logoTools"></span>
-      </span>
-      <div class="theme" role="group" aria-label="화면 모드">
-        <button type="button" data-mode="auto" aria-label="자동" title="자동"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></span><span>자동</span></button>
-        <button type="button" data-mode="light" aria-label="주간 모드" title="주간"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="4"/><path class="a" d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg></span><span>주간</span></button>
-        <button type="button" data-mode="dark" aria-label="야간 모드" title="야간"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M20 14.6A8 8 0 0 1 9.4 4 8 8 0 1 0 20 14.6z"/></svg></span><span>야간</span></button>
-      </div>
-    </div>
+<header class="bar">
+  <a class="brand" href="./" id="brand"><img class="logo" src="logo.webp" alt=""><b><span id="churchName"></span> <span id="appTitle"></span></b></a>
+  <div class="tools">
+    <a class="btn home" id="homeLink" href="#">← 교회 홈페이지</a>
+    <button class="btn glow install" id="installBtn">앱 설치</button>
+    <button class="btn" id="lookBtn" aria-haspopup="dialog">화면 설정</button>
   </div>
 </header>
 
-<!-- 관리자 모드 안내 띠 (관리자로 로그인했을 때만 보임) -->
-<div class="adminbar" id="adminBar" hidden></div>
+<div class="adminbar" id="adminbar" hidden>
+  <button class="btn primary" data-act="official">공동 기도제목 올리기</button>
+  <button class="btn" data-act="pending" id="pendingBtn">승인 대기</button>
+  <button class="btn" data-act="bulletin">주보용 목록</button>
+  <button class="btn" data-act="managers" id="managersBtn">기도팀 추가</button>
+  <button class="btn" data-act="settings" id="settingsBtn">설정</button>
+  <button class="btn" data-act="my-password" id="myPwBtn">내 비밀번호</button>
+  <button class="btn ghost" data-act="logout">로그아웃</button>
+</div>
 
-<main id="main">
-  <!-- 배너: 화면 가득 -->
-  <section class="banner-sec" id="bannerSec" aria-label="교회 소식 배너" hidden>
-    <div class="wrap"><div class="sec-tools" id="bannerTools" hidden></div></div>
-    <div class="banner" id="banner" tabindex="0">
-      <div class="track" id="track"></div>
-      <button class="nav prev" id="prev" aria-label="이전 배너">‹</button>
-      <button class="nav next" id="next" aria-label="다음 배너">›</button>
-      <div class="dots" id="dots"></div>
-    </div>
-  </section>
-
-  <!-- 교회 표어 -->
-  <section class="motto wrap" id="mottoSec" aria-label="교회 표어" hidden>
-    <div class="sec-tools" id="mottoTools" hidden></div>
-    <span class="motto-year" id="mottoYear"></span>
-    <h2 class="motto-title" id="mottoTitle"></h2>
-    <img class="motto-img" id="mottoImg" alt="" hidden>
-    <p class="motto-en" id="mottoEn"></p>
-  </section>
-
-  <!-- 교회 앱 모음: 원형 아이콘 -->
-  <section class="apps-sec wrap" id="appsSec" aria-label="교회 앱 모음">
-    <div class="sec-head">
-      <div class="sec-tools" id="appsTools" hidden></div>
-    </div>
-    <div class="apps-ttl" id="appsTtl" hidden><strong id="appsTtlEn"></strong><span id="appsTtlKo"></span></div>
-    <div class="tools">
-      <div class="chips" id="chips" role="tablist" aria-label="앱 카테고리"></div>
-      <input id="search" type="search" placeholder="앱 검색" aria-label="앱 검색">
-    </div>
-    <div id="apps"></div>
-    <p class="empty" id="appsEmpty" hidden>표시할 앱이 없습니다.</p>
-  </section>
-
-  <!-- 교회 일정(D-day): 교회 앱 아래 -->
-  <section class="dday-band" id="ddaySec" aria-label="교회 일정 D-day" hidden>
-    <div class="wrap">
-      <div class="sec-head">
-        <div class="sec-ttl"><span class="eyebrow">SCHEDULE</span><h2 class="sec-title">교회 일정</h2></div>
-        <div class="sec-tools" id="ddayTools" hidden></div>
+<main>
+  <section class="hero" id="hero">
+    <div class="hero-text">
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="greeting"></h1>
+      <blockquote class="verse" id="verse" hidden><p id="verseText"></p><cite id="verseRef"></cite></blockquote>
+      <div class="hero-btns">
+        <button class="btn glow" id="shareBtn">기도제목 나누기</button>
+        <button class="btn light" id="prayBtn">함께 기도하기</button>
       </div>
-      <ul class="dday-list" id="ddayList"></ul>
+      <p class="stats" id="stats"></p>
     </div>
   </section>
 
-  <!-- 최근 교회 사진: 누르면 사진첩으로 이동 -->
-  <section class="photo-sec wrap" id="photoSec" aria-label="최근 교회 사진" hidden>
-    <div class="sec-head">
-      <div class="sec-ttl"><span class="eyebrow">GALLERY</span><h2 class="sec-title">최근 교회 사진</h2></div>
-      <div class="sec-tools" id="photoTools" hidden></div>
-    </div>
-    <p class="empty" id="photoMsg" hidden></p>
-    <div class="photo-car">
-      <button type="button" class="photo-nav prev" id="photoPrev" aria-label="이전 사진" hidden>‹</button>
-      <div class="photo-rail" id="photoList"></div>
-      <button type="button" class="photo-nav next" id="photoNext" aria-label="다음 사진" hidden>›</button>
-    </div>
-    <p class="photo-foot"><a class="btn ghost" id="photoMore" target="_blank" rel="noopener" hidden>사진첩 전체 보기</a></p>
+  <section class="offbox" id="official" aria-label="교회 공동 기도제목" hidden>
+    <div class="sec-head"><span class="eyebrow">CHURCH PRAYER</span><h2 class="sec-title">교회 공동 기도제목</h2></div>
+    <div class="cards" id="officialCards"></div>
   </section>
 
-  <!-- 교회 오시는 길: 지도 -->
-  <section class="map-sec wrap" id="mapSec" aria-label="교회 오시는 길" hidden>
-    <div class="sec-head">
-      <div class="sec-ttl"><span class="eyebrow">LOCATION</span><h2 class="sec-title">교회 오시는 길</h2></div>
-      <div class="sec-tools" id="mapTools" hidden></div>
-    </div>
-    <p class="empty" id="mapMsg" hidden></p>
-    <div class="map-box" id="mapBox" hidden>
-      <div class="map-view">
-        <div class="map-tabs" id="mapTabs" role="group" aria-label="지도 고르기" hidden></div>
-        <p class="map-err" id="mapErr" hidden></p>
-        <div class="map-frame" id="mapFrame"></div>
-      </div>
-      <div class="map-info" id="mapInfo"></div>
-    </div>
-  </section>
+  <div class="listhead sec-head"><span class="eyebrow">INTERCESSORY PRAYER</span><h2 class="sec-title">함께 나누는 기도제목</h2></div>
+  <div class="viewbar">
+    <div class="tabs" id="tabs" role="tablist" aria-label="기도제목 구분"></div>
+    <select id="sort" aria-label="정렬">
+      <option value="new">최신순</option>
+      <option value="need">기도가 필요한 순</option>
+      <option value="most">많이 기도한 순</option>
+    </select>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="분류"></div>
+
+  <section class="cards" id="list" aria-live="polite"></section>
+  <div class="more-wrap"><button class="btn" id="moreBtn" hidden>더 보기</button></div>
 </main>
 
-<footer class="foot">
-  <div class="wrap foot-in">
-    <div>
-      <p id="footText"></p>
-      <p class="small" id="status"></p>
-    </div>
-    <span class="foot-btns">
-      <button type="button" class="adm-link" id="installLink" hidden>📲 홈 화면에 설치</button>
-      <button type="button" class="adm-link" id="adminLink" hidden>🔒 관리자</button>
-    </span>
-  </div>
-</footer>
+<footer><p class="notice" id="notice"></p><span id="footer"></span> <button type="button" class="adminlink" id="adminBtn">관리자</button></footer>
 
-<!-- 모바일 하단 탭바 -->
-<nav class="tabbar" aria-label="하단 메뉴">
-  <a href="#main" data-tab="home"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 11.5 12 4l8 7.5V20H4z"/><path class="a" d="M10 20v-5h4v5"/></svg></span><span>홈</span></a>
-  <a href="#appsSec" data-tab="apps"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="4" width="7" height="7"/><rect class="a" x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg></span><span>앱</span></a>
-  <a href="#ddaySec" data-tab="dday"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="5.5" width="16" height="14.5" rx="1"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/><path class="a" d="M8 14h3"/></svg></span><span>일정</span></a>
-  <button type="button" id="tabMember" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="4"/><path class="a" d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></span><span id="tabMemberLabel">교인</span></button>
-</nav>
+<div class="pray" id="pray" hidden role="dialog" aria-modal="true" aria-label="함께 기도하기">
+  <div class="pray-top"><span id="prayCount"></span><button class="btn light" id="prayClose">닫기</button></div>
+  <div class="pray-stage" id="prayStage"></div>
+</div>
 
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-
-<!-- 파일 주소 끝의 ?v=... 는 '버전 표시'입니다. 카카오톡 같은 앱 안 브라우저가 예전 파일을 기억하지 않도록 업데이트할 때마다 바뀝니다. -->
-<script src="config.js?v=20261226a"></script>
-<script src="data-sample.js?v=20261226a"></script>
-<script src="app.js?v=20261226a"></script>
+<dialog id="look">
+  <form method="dialog">
+    <h3>화면 설정</h3>
+    <div class="lk"><span>글씨 크기</span>
+      <div class="seg textsize" role="group" aria-label="글씨 크기"><button type="button" data-size="normal">보통</button><button type="button" data-size="big">크게</button><button type="button" data-size="huge">더 크게</button></div></div>
+    <div class="lk"><span>글꼴</span>
+      <select id="fontSel" aria-label="글꼴"></select>
+      <p class="fontdemo" id="fontDemo">가나다라 마바사 아자차카 · 함께 기도해요 ABC 123</p></div>
+    <div class="lk"><span>화면 밝기</span>
+      <div class="seg theme" role="group" aria-label="화면 밝기"><button type="button" data-mode="auto">자동</button><button type="button" data-mode="day">주간</button><button type="button" data-mode="night">야간</button></div></div>
+    <div class="actions"><button class="btn primary" value="close">닫기</button></div>
+  </form>
+</dialog>
+<dialog id="dlg"><form id="dlgForm"></form></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="config.js?v=1"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
